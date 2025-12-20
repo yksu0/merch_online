@@ -76,8 +76,8 @@ class DateTimeUtils {
 
 /// Currency formatting utilities
 class CurrencyUtils {
-  /// Format currency amount (e.g., "$12.50", "$1,234.00")
-  static String formatCurrency(double amount, {String symbol = '\$'}) {
+  /// Format currency amount (e.g., "₱12.50", "₱1,234.00")
+  static String formatCurrency(double amount, {String symbol = '₱'}) {
     if (amount >= 1000000) {
       return '$symbol${(amount / 1000000).toStringAsFixed(1)}M';
     } else if (amount >= 1000) {

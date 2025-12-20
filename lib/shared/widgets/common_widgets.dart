@@ -195,7 +195,13 @@ class AppButton extends StatelessWidget {
           Icon(icon, size: AppDimensions.iconSm),
           const SizedBox(width: AppDimensions.elementSpacing),
         ],
-        Text(text),
+        Flexible(
+          child: Text(
+            text,
+            overflow: TextOverflow.ellipsis,
+            maxLines: 1,
+          ),
+        ),
       ],
     );
 

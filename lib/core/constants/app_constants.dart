@@ -19,10 +19,14 @@ class AppColors {
 
   // Status Indicators
   static const Color statusOnline = Color(0xFF28A745);     // Restaurant active/online
+  static const Color statusActive = Color(0xFF28A745);     // Active delivery/order status
   static const Color statusBusy = Color(0xFFFFC107);       // High order volume
   static const Color statusOffline = Color(0xFF6C757D);    // Restaurant closed/inactive
   static const Color revenuePositive = Color(0xFF28A745);  // Profit indicators
   static const Color revenueNeutral = Color(0xFF6C757D);   // Break-even indicators
+
+  // Merchant App Specific Aliases
+  static const Color merchantError = merchantDanger;       // Alias for consistency
 
   // Background & Surface Colors
   static const Color surfacePrimary = Color(0xFFFFFFFF);   // Card backgrounds

@@ -1,0 +1,263 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/constants/app_constants.dart';
+import '../../../../shared/widgets/common_widgets.dart';
+
+class DashboardPage extends ConsumerStatefulWidget {
+  const DashboardPage({super.key});
+
+  @override
+  ConsumerState<DashboardPage> createState() => _DashboardPageState();
+}
+
+class _DashboardPageState extends ConsumerState<DashboardPage> {
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+          padding: const EdgeInsets.all(AppDimensions.containerPadding),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Welcome Section
+              AppCard(
+                child: Row(
+                  children: [
+                    Container(
+                      width: 60,
+                      height: 60,
+                      decoration: BoxDecoration(
+                        color: AppColors.turfGreen,
+                        borderRadius: BorderRadius.circular(AppDimensions.cardRadius),
+                      ),
+                      child: const Icon(
+                        Icons.dashboard,
+                        color: Colors.white,
+                        size: 30,
+                      ),
+                    ),
+                    const SizedBox(width: AppDimensions.componentSpacing),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Welcome to Dashboard',
+                            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                              color: AppColors.evergreen,
+                              fontWeight: AppTypography.semiBold,
+                            ),
+                          ),
+                          const SizedBox(height: AppDimensions.elementSpacing / 2),
+                          Text(
+                            'Your restaurant overview and quick stats',
+                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              color: AppColors.statusOffline,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              
+              const SizedBox(height: AppDimensions.sectionSpacing),
+              
+              // Quick Stats Cards
+              Text(
+                'Quick Stats',
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  color: AppColors.evergreen,
+                  fontWeight: AppTypography.semiBold,
+                ),
+              ),
+              
+              const SizedBox(height: AppDimensions.componentSpacing),
+              
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildStatCard(
+                      icon: Icons.receipt_long,
+                      title: 'Today\'s Orders',
+                      value: '24',
+                      color: AppColors.statusActive,
+                    ),
+                  ),
+                  const SizedBox(width: AppDimensions.elementSpacing),
+                  Expanded(
+                    child: _buildStatCard(
+                      icon: Icons.currency_exchange,
+                      title: 'Revenue',
+                      value: '₱1,234',
+                      color: AppColors.merchantSuccess,
+                    ),
+                  ),
+                ],
+              ),
+              
+              const SizedBox(height: AppDimensions.elementSpacing),
+              
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildStatCard(
+                      icon: Icons.trending_up,
+                      title: 'Growth',
+                      value: '+12%',
+                      color: AppColors.merchantInfo,
+                    ),
+                  ),
+                  const SizedBox(width: AppDimensions.elementSpacing),
+                  Expanded(
+                    child: _buildStatCard(
+                      icon: Icons.star,
+                      title: 'Rating',
+                      value: '4.8',
+                      color: AppColors.merchantWarning,
+                    ),
+                  ),
+                ],
+              ),
+              
+              const SizedBox(height: AppDimensions.sectionSpacing),
+              
+              // Recent Orders Section
+              Text(
+                'Recent Orders',
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  color: AppColors.evergreen,
+                  fontWeight: AppTypography.semiBold,
+                ),
+              ),
+              
+              const SizedBox(height: AppDimensions.componentSpacing),
+              
+              AppCard(
+                child: Column(
+                  children: [
+                    _buildOrderItem('Order #1234', 'John Doe', '₱28.50', 'Preparing'),
+                    const Divider(),
+                    _buildOrderItem('Order #1235', 'Jane Smith', '₱42.75', 'Ready'),
+                    const Divider(),
+                    _buildOrderItem('Order #1236', 'Mike Johnson', '₱19.25', 'Delivered'),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatCard({
+    required IconData icon,
+    required String title,
+    required String value,
+    required Color color,
+  }) {
+    return AppCard(
+      padding: const EdgeInsets.all(AppDimensions.componentSpacing),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            icon,
+            color: color,
+            size: AppDimensions.iconLg,
+          ),
+          const SizedBox(height: AppDimensions.elementSpacing),
+          Text(
+            value,
+            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+              color: AppColors.evergreen,
+              fontWeight: AppTypography.bold,
+            ),
+          ),
+          const SizedBox(height: AppDimensions.elementSpacing / 2),
+          Text(
+            title,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: AppColors.statusOffline,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOrderItem(String orderNumber, String customerName, String amount, String status) {
+    Color statusColor;
+    switch (status.toLowerCase()) {
+      case 'preparing':
+        statusColor = AppColors.merchantWarning;
+        break;
+      case 'ready':
+        statusColor = AppColors.merchantInfo;
+        break;
+      case 'delivered':
+        statusColor = AppColors.merchantSuccess;
+        break;
+      default:
+        statusColor = AppColors.statusOffline;
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppDimensions.elementSpacing),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  orderNumber,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: AppColors.evergreen,
+                    fontWeight: AppTypography.semiBold,
+                  ),
+                ),
+                const SizedBox(height: AppDimensions.elementSpacing / 4),
+                Text(
+                  customerName,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: AppColors.statusOffline,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                amount,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: AppColors.evergreen,
+                  fontWeight: AppTypography.semiBold,
+                ),
+              ),
+              const SizedBox(height: AppDimensions.elementSpacing / 4),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppDimensions.elementSpacing,
+                  vertical: AppDimensions.elementSpacing / 2,
+                ),
+                decoration: BoxDecoration(
+                  color: statusColor.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(AppDimensions.cardRadius / 2),
+                ),
+                child: Text(
+                  status,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: statusColor,
+                    fontWeight: AppTypography.semiBold,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+  }
+}
