@@ -48,7 +48,7 @@ class _MainAppWrapperState extends State<MainAppWrapper> {
       case 3:
         return const StaffPage();
       case 4:
-        return const ProfilePage(userRole: UserRole.owner);
+        return const ProfilePage();
       default:
         return const DashboardPage(userRole: UserRole.owner);
     }

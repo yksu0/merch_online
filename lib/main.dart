@@ -5,6 +5,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'core/theme/app_theme.dart';
 import 'core/config/app_performance.dart';
 import 'features/auth/presentation/pages/login_page.dart';
+import 'features/auth/presentation/pages/reset_password_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -51,7 +52,11 @@ class GoTaweeMerchantApp extends StatelessWidget {
     return MaterialApp(
       title: 'Go Tawee Merchant',
       theme: AppTheme.lightTheme,
-      home: const LoginPage(),
+      initialRoute: '/',
+      routes: {
+        '/': (context) => const LoginPage(),
+        '/reset-password': (context) => const ResetPasswordPage(),
+      },
       debugShowCheckedModeBanner: false,
     );
   }

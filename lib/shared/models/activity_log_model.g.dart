@@ -42,4 +42,7 @@ const _$ActivityTypeEnumMap = {
   ActivityType.reactivated: 'reactivated',
   ActivityType.passwordReset: 'password_reset',
   ActivityType.profileUpdate: 'profile_update',
+  ActivityType.passwordChanged: 'password_changed',
+  ActivityType.profileUpdated: 'profile_updated',
+  ActivityType.restaurantUpdated: 'restaurant_updated',
 };

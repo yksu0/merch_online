@@ -42,10 +42,14 @@ _$RestaurantImpl _$$RestaurantImplFromJson(Map<String, dynamic> json) =>
       email: json['email'] as String,
       tin: json['tin'] as String?,
       businessPermit: json['business_permit'] as String?,
+      logoUrl: json['logo_url'] as String?,
+      description: json['description'] as String?,
+      cuisineType: json['cuisine_type'] as String?,
       operatingHours: json['operating_hours'] == null
           ? null
           : OperatingHours.fromJson(
               json['operating_hours'] as Map<String, dynamic>),
+      acceptsOrders: json['accepts_orders'] as bool? ?? true,
       isActive: json['is_active'] as bool? ?? true,
       isVerified: json['is_verified'] as bool? ?? false,
       createdAt: DateTime.parse(json['created_at'] as String),
@@ -63,7 +67,11 @@ Map<String, dynamic> _$$RestaurantImplToJson(_$RestaurantImpl instance) =>
       'email': instance.email,
       'tin': instance.tin,
       'business_permit': instance.businessPermit,
+      'logo_url': instance.logoUrl,
+      'description': instance.description,
+      'cuisine_type': instance.cuisineType,
       'operating_hours': instance.operatingHours,
+      'accepts_orders': instance.acceptsOrders,
       'is_active': instance.isActive,
       'is_verified': instance.isVerified,
       'created_at': instance.createdAt.toIso8601String(),

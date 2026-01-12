@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/providers/supabase_providers.dart';
+import '../../../../core/utils/app_utils.dart';
 
 class StaffPage extends ConsumerStatefulWidget {
   const StaffPage({super.key});
@@ -12,6 +15,7 @@ class StaffPage extends ConsumerStatefulWidget {
 class _StaffPageState extends ConsumerState<StaffPage> {
   final TextEditingController _searchController = TextEditingController();
   bool _showDeactivated = false;
+  int _refreshKey = 0; // Used to refresh invite list after generation
 
   @override
   void dispose() {
@@ -197,6 +201,8 @@ class _StaffPageState extends ConsumerState<StaffPage> {
   }
 
   Widget _buildPendingInvitationsSection() {
+    final supabaseService = ref.read(supabaseServiceProvider);
+    
     return _SectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -204,12 +210,19 @@ class _StaffPageState extends ConsumerState<StaffPage> {
           Row(
             children: [
               Expanded(
-                child: Text(
-                  'Pending Invitations (2)',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: AppColors.evergreen,
-                        fontWeight: AppTypography.bold,
-                      ),
+                child: FutureBuilder<List<dynamic>>(
+                  key: ValueKey(_refreshKey), // Use refresh key
+                  future: _getPendingInvites(supabaseService),
+                  builder: (context, snapshot) {
+                    final count = snapshot.data?.length ?? 0;
+                    return Text(
+                      'Pending Invitations ($count)',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            color: AppColors.evergreen,
+                            fontWeight: AppTypography.bold,
+                          ),
+                    );
+                  },
                 ),
               ),
               const SizedBox(width: 8),
@@ -229,22 +242,97 @@ class _StaffPageState extends ConsumerState<StaffPage> {
             ],
           ),
           const SizedBox(height: 16),
-          _InviteCodeCard(
-            code: 'GT-2026-A1B2C3',
-            status: 'UNUSED',
-            expiry: 'Expires in 6 days (Jan 12, 2026)',
-            isExpiringSoon: false,
-          ),
-          const SizedBox(height: 12),
-          _InviteCodeCard(
-            code: 'GT-2026-D4E5F6',
-            status: 'UNUSED',
-            expiry: 'Expires in 1 day (Jan 7, 2026)',
-            isExpiringSoon: true,
+          FutureBuilder<List<dynamic>>(
+            future: _getPendingInvites(supabaseService),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(16.0),
+                    child: CircularProgressIndicator(),
+                  ),
+                );
+              }
+              
+              if (snapshot.hasError) {
+                return Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Text(
+                    'Error loading invites: ${snapshot.error}',
+                    style: const TextStyle(color: Colors.red),
+                  ),
+                );
+              }
+              
+              final invites = snapshot.data ?? [];
+              
+              if (invites.isEmpty) {
+                return Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Text(
+                    'No pending invitations. Click "+ Generate" to create one.',
+                    style: TextStyle(color: Colors.grey[600]),
+                  ),
+                );
+              }
+              
+              return Column(
+                children: invites.map<Widget>((invite) {
+                  final expiresAt = DateTime.parse(invite['expires_at']);
+                  final now = DateTime.now();
+                  final daysUntilExpiry = expiresAt.difference(now).inDays;
+                  final isExpiringSoon = daysUntilExpiry <= 1;
+                  
+                  String expiryText;
+                  if (daysUntilExpiry < 0) {
+                    expiryText = 'Expired';
+                  } else if (daysUntilExpiry == 0) {
+                    expiryText = 'Expires today';
+                  } else if (daysUntilExpiry == 1) {
+                    expiryText = 'Expires in 1 day (${DateTimeUtils.formatDate(expiresAt)})';
+                  } else {
+                    expiryText = 'Expires in $daysUntilExpiry days (${DateTimeUtils.formatDate(expiresAt)})';
+                  }
+                  
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: _InviteCodeCard(
+                      code: invite['invite_code'],
+                      status: invite['is_used'] ? 'USED' : 'UNUSED',
+                      expiry: expiryText,
+                      isExpiringSoon: isExpiringSoon,
+                      onCopy: () {
+                        Clipboard.setData(ClipboardData(text: invite['invite_code']));
+                        AppUtils.showSnackBar(context, 'Invite code copied to clipboard');
+                      },
+                      onDelete: () => _deleteInviteCode(invite['id'], invite['invite_code']),
+                    ),
+                  );
+                }).toList(),
+              );
+            },
           ),
         ],
       ),
     );
+  }
+  
+  Future<List<dynamic>> _getPendingInvites(dynamic supabaseService) async {
+    final authId = supabaseService.currentUserId;
+    if (authId == null) return [];
+    
+    final currentUser = await supabaseService.getMerchantUserByAuthId(authId);
+    if (currentUser == null) return [];
+    
+    final response = await supabaseService.client
+        .from('staff_invites')
+        .select()
+        .eq('restaurant_id', currentUser.restaurantId)
+        .eq('is_used', false)
+        .gt('expires_at', DateTime.now().toIso8601String())
+        .order('created_at', ascending: false);
+    
+    return response as List<dynamic>;
   }
 
   Widget _buildPasswordResetSection() {
@@ -372,8 +460,277 @@ class _StaffPageState extends ConsumerState<StaffPage> {
     );
   }
 
-  void _addStaff() {}
-  void _generateCode() {}
+  void _addStaff() {
+    _showGenerateInviteDialog();
+  }
+
+  void _showGenerateInviteDialog() async {
+    final supabaseService = ref.read(supabaseServiceProvider);
+    
+    // Get current user
+    final authId = supabaseService.currentUserId;
+    if (authId == null) {
+      if (mounted) {
+        AppUtils.showSnackBar(context, 'User not authenticated', isError: true);
+      }
+      return;
+    }
+    
+    final currentUser = await supabaseService.getMerchantUserByAuthId(authId);
+    if (currentUser == null) {
+      if (mounted) {
+        AppUtils.showSnackBar(context, 'User not found', isError: true);
+      }
+      return;
+    }
+
+    if (!mounted) return;
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Row(
+          children: [
+            Icon(Icons.person_add, color: AppColors.turfGreen, size: 28),
+            const SizedBox(width: 12),
+            const Text('Generate Invite Code'),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Generate a unique invite code for a new staff member to join your restaurant.',
+              style: TextStyle(fontSize: 14),
+            ),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.turfGreen.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: AppColors.turfGreen.withOpacity(0.3)),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.info_outline, color: AppColors.turfGreen, size: 20),
+                  const SizedBox(width: 8),
+                  const Expanded(
+                    child: Text(
+                      'Code will expire in 7 days',
+                      style: TextStyle(fontSize: 12),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              Navigator.pop(context);
+              await _generateInviteCode(currentUser.restaurantId, currentUser.id);
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.turfGreen,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+            child: const Text(
+              'Generate Code',
+              style: TextStyle(color: Colors.white),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _generateInviteCode(String restaurantId, String userId) async {
+    try {
+      final supabaseService = ref.read(supabaseServiceProvider);
+      
+      // Generate invite code
+      final invite = await supabaseService.createStaffInvite(
+        restaurantId: restaurantId,
+        createdByUserId: userId,
+        expiryDays: 7,
+      );
+
+      if (!mounted) return;
+
+      // Show success dialog with the code
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: Row(
+            children: [
+              Icon(Icons.check_circle, color: AppColors.turfGreen, size: 32),
+              const SizedBox(width: 12),
+              const Expanded(child: Text('Invite Code Generated')),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Share this code with your new staff member:',
+                style: TextStyle(fontSize: 14),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 20),
+              Container(
+                padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
+                decoration: BoxDecoration(
+                  color: AppColors.porcelain,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.turfGreen, width: 2),
+                ),
+                child: Text(
+                  invite.inviteCode,
+                  style: TextStyle(
+                    fontSize: 48,
+                    fontWeight: AppTypography.bold,
+                    color: AppColors.turfGreen,
+                    letterSpacing: 8,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Expires: ${DateTimeUtils.formatDateTime(invite.expiresAt)}',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Colors.grey[600],
+                ),
+              ),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () {
+                    Clipboard.setData(ClipboardData(text: invite.inviteCode));
+                    AppUtils.showSnackBar(
+                      context,
+                      'Invite code copied to clipboard',
+                    );
+                  },
+                  icon: const Icon(Icons.copy),
+                  label: const Text('Copy Code'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.turfGreen,
+                    side: BorderSide(color: AppColors.turfGreen),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                  // Refresh the invite list
+                  setState(() {
+                    _refreshKey++;
+                  });
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.turfGreen,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                child: const Text(
+                  'Done',
+                  style: TextStyle(color: Colors.white),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        AppUtils.showSnackBar(
+          context,
+          'Failed to generate invite code: ${e.toString()}',
+          isError: true,
+        );
+      }
+    }
+  }
+
+  void _generateCode() {
+    _showGenerateInviteDialog();
+  }
+
+  Future<void> _deleteInviteCode(String inviteId, String code) async {
+    // Show confirmation dialog
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text('Delete Invite Code'),
+        content: Text('Are you sure you want to delete the invite code \"$code\"? This action cannot be undone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.merchantDanger,
+            ),
+            child: const Text('Delete', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
+    try {
+      final supabaseService = ref.read(supabaseServiceProvider);
+      
+      // Delete the invite
+      await supabaseService.client
+          .from('staff_invites')
+          .delete()
+          .eq('id', inviteId);
+
+      if (mounted) {
+        AppUtils.showSnackBar(context, 'Invite code deleted successfully');
+        // Refresh the list
+        setState(() {
+          _refreshKey++;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        AppUtils.showSnackBar(
+          context,
+          'Failed to delete invite code: ${e.toString()}',
+          isError: true,
+        );
+      }
+    }
+  }
 }
 
 class _StatsCard extends StatelessWidget {
@@ -665,12 +1022,16 @@ class _InviteCodeCard extends StatelessWidget {
   final String status;
   final String expiry;
   final bool isExpiringSoon;
+  final VoidCallback? onCopy;
+  final VoidCallback? onDelete;
 
   const _InviteCodeCard({
     required this.code,
     required this.status,
     required this.expiry,
     required this.isExpiringSoon,
+    this.onCopy,
+    this.onDelete,
   });
 
   @override
@@ -732,7 +1093,7 @@ class _InviteCodeCard extends StatelessWidget {
             ),
           ),
           IconButton(
-            onPressed: () {},
+            onPressed: onCopy,
             icon: const Icon(Icons.content_copy, size: 20),
             color: AppColors.turfGreen,
             style: IconButton.styleFrom(
@@ -741,7 +1102,7 @@ class _InviteCodeCard extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           IconButton(
-            onPressed: () {},
+            onPressed: onDelete,
             icon: const Icon(Icons.delete_outline, size: 20),
             color: AppColors.merchantDanger,
             style: IconButton.styleFrom(

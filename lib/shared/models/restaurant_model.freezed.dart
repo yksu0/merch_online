@@ -365,8 +365,15 @@ mixin _$Restaurant {
   String? get tin => throw _privateConstructorUsedError;
   @JsonKey(name: 'business_permit')
   String? get businessPermit => throw _privateConstructorUsedError;
+  @JsonKey(name: 'logo_url')
+  String? get logoUrl => throw _privateConstructorUsedError;
+  String? get description => throw _privateConstructorUsedError;
+  @JsonKey(name: 'cuisine_type')
+  String? get cuisineType => throw _privateConstructorUsedError;
   @JsonKey(name: 'operating_hours')
   OperatingHours? get operatingHours => throw _privateConstructorUsedError;
+  @JsonKey(name: 'accepts_orders')
+  bool get acceptsOrders => throw _privateConstructorUsedError;
   @JsonKey(name: 'is_active')
   bool get isActive => throw _privateConstructorUsedError;
   @JsonKey(name: 'is_verified')
@@ -398,7 +405,11 @@ abstract class $RestaurantCopyWith<$Res> {
       String email,
       String? tin,
       @JsonKey(name: 'business_permit') String? businessPermit,
+      @JsonKey(name: 'logo_url') String? logoUrl,
+      String? description,
+      @JsonKey(name: 'cuisine_type') String? cuisineType,
       @JsonKey(name: 'operating_hours') OperatingHours? operatingHours,
+      @JsonKey(name: 'accepts_orders') bool acceptsOrders,
       @JsonKey(name: 'is_active') bool isActive,
       @JsonKey(name: 'is_verified') bool isVerified,
       @JsonKey(name: 'created_at') DateTime createdAt,
@@ -429,7 +440,11 @@ class _$RestaurantCopyWithImpl<$Res, $Val extends Restaurant>
     Object? email = null,
     Object? tin = freezed,
     Object? businessPermit = freezed,
+    Object? logoUrl = freezed,
+    Object? description = freezed,
+    Object? cuisineType = freezed,
     Object? operatingHours = freezed,
+    Object? acceptsOrders = null,
     Object? isActive = null,
     Object? isVerified = null,
     Object? createdAt = null,
@@ -472,10 +487,26 @@ class _$RestaurantCopyWithImpl<$Res, $Val extends Restaurant>
           ? _value.businessPermit
           : businessPermit // ignore: cast_nullable_to_non_nullable
               as String?,
+      logoUrl: freezed == logoUrl
+          ? _value.logoUrl
+          : logoUrl // ignore: cast_nullable_to_non_nullable
+              as String?,
+      description: freezed == description
+          ? _value.description
+          : description // ignore: cast_nullable_to_non_nullable
+              as String?,
+      cuisineType: freezed == cuisineType
+          ? _value.cuisineType
+          : cuisineType // ignore: cast_nullable_to_non_nullable
+              as String?,
       operatingHours: freezed == operatingHours
           ? _value.operatingHours
           : operatingHours // ignore: cast_nullable_to_non_nullable
               as OperatingHours?,
+      acceptsOrders: null == acceptsOrders
+          ? _value.acceptsOrders
+          : acceptsOrders // ignore: cast_nullable_to_non_nullable
+              as bool,
       isActive: null == isActive
           ? _value.isActive
           : isActive // ignore: cast_nullable_to_non_nullable
@@ -526,7 +557,11 @@ abstract class _$$RestaurantImplCopyWith<$Res>
       String email,
       String? tin,
       @JsonKey(name: 'business_permit') String? businessPermit,
+      @JsonKey(name: 'logo_url') String? logoUrl,
+      String? description,
+      @JsonKey(name: 'cuisine_type') String? cuisineType,
       @JsonKey(name: 'operating_hours') OperatingHours? operatingHours,
+      @JsonKey(name: 'accepts_orders') bool acceptsOrders,
       @JsonKey(name: 'is_active') bool isActive,
       @JsonKey(name: 'is_verified') bool isVerified,
       @JsonKey(name: 'created_at') DateTime createdAt,
@@ -556,7 +591,11 @@ class __$$RestaurantImplCopyWithImpl<$Res>
     Object? email = null,
     Object? tin = freezed,
     Object? businessPermit = freezed,
+    Object? logoUrl = freezed,
+    Object? description = freezed,
+    Object? cuisineType = freezed,
     Object? operatingHours = freezed,
+    Object? acceptsOrders = null,
     Object? isActive = null,
     Object? isVerified = null,
     Object? createdAt = null,
@@ -599,10 +638,26 @@ class __$$RestaurantImplCopyWithImpl<$Res>
           ? _value.businessPermit
           : businessPermit // ignore: cast_nullable_to_non_nullable
               as String?,
+      logoUrl: freezed == logoUrl
+          ? _value.logoUrl
+          : logoUrl // ignore: cast_nullable_to_non_nullable
+              as String?,
+      description: freezed == description
+          ? _value.description
+          : description // ignore: cast_nullable_to_non_nullable
+              as String?,
+      cuisineType: freezed == cuisineType
+          ? _value.cuisineType
+          : cuisineType // ignore: cast_nullable_to_non_nullable
+              as String?,
       operatingHours: freezed == operatingHours
           ? _value.operatingHours
           : operatingHours // ignore: cast_nullable_to_non_nullable
               as OperatingHours?,
+      acceptsOrders: null == acceptsOrders
+          ? _value.acceptsOrders
+          : acceptsOrders // ignore: cast_nullable_to_non_nullable
+              as bool,
       isActive: null == isActive
           ? _value.isActive
           : isActive // ignore: cast_nullable_to_non_nullable
@@ -636,7 +691,11 @@ class _$RestaurantImpl implements _Restaurant {
       required this.email,
       this.tin,
       @JsonKey(name: 'business_permit') this.businessPermit,
+      @JsonKey(name: 'logo_url') this.logoUrl,
+      this.description,
+      @JsonKey(name: 'cuisine_type') this.cuisineType,
       @JsonKey(name: 'operating_hours') this.operatingHours,
+      @JsonKey(name: 'accepts_orders') this.acceptsOrders = true,
       @JsonKey(name: 'is_active') this.isActive = true,
       @JsonKey(name: 'is_verified') this.isVerified = false,
       @JsonKey(name: 'created_at') required this.createdAt,
@@ -668,8 +727,19 @@ class _$RestaurantImpl implements _Restaurant {
   @JsonKey(name: 'business_permit')
   final String? businessPermit;
   @override
+  @JsonKey(name: 'logo_url')
+  final String? logoUrl;
+  @override
+  final String? description;
+  @override
+  @JsonKey(name: 'cuisine_type')
+  final String? cuisineType;
+  @override
   @JsonKey(name: 'operating_hours')
   final OperatingHours? operatingHours;
+  @override
+  @JsonKey(name: 'accepts_orders')
+  final bool acceptsOrders;
   @override
   @JsonKey(name: 'is_active')
   final bool isActive;
@@ -685,7 +755,7 @@ class _$RestaurantImpl implements _Restaurant {
 
   @override
   String toString() {
-    return 'Restaurant(id: $id, ownerId: $ownerId, restaurantName: $restaurantName, businessName: $businessName, address: $address, phone: $phone, email: $email, tin: $tin, businessPermit: $businessPermit, operatingHours: $operatingHours, isActive: $isActive, isVerified: $isVerified, createdAt: $createdAt, updatedAt: $updatedAt)';
+    return 'Restaurant(id: $id, ownerId: $ownerId, restaurantName: $restaurantName, businessName: $businessName, address: $address, phone: $phone, email: $email, tin: $tin, businessPermit: $businessPermit, logoUrl: $logoUrl, description: $description, cuisineType: $cuisineType, operatingHours: $operatingHours, acceptsOrders: $acceptsOrders, isActive: $isActive, isVerified: $isVerified, createdAt: $createdAt, updatedAt: $updatedAt)';
   }
 
   @override
@@ -705,8 +775,15 @@ class _$RestaurantImpl implements _Restaurant {
             (identical(other.tin, tin) || other.tin == tin) &&
             (identical(other.businessPermit, businessPermit) ||
                 other.businessPermit == businessPermit) &&
+            (identical(other.logoUrl, logoUrl) || other.logoUrl == logoUrl) &&
+            (identical(other.description, description) ||
+                other.description == description) &&
+            (identical(other.cuisineType, cuisineType) ||
+                other.cuisineType == cuisineType) &&
             (identical(other.operatingHours, operatingHours) ||
                 other.operatingHours == operatingHours) &&
+            (identical(other.acceptsOrders, acceptsOrders) ||
+                other.acceptsOrders == acceptsOrders) &&
             (identical(other.isActive, isActive) ||
                 other.isActive == isActive) &&
             (identical(other.isVerified, isVerified) ||
@@ -730,7 +807,11 @@ class _$RestaurantImpl implements _Restaurant {
       email,
       tin,
       businessPermit,
+      logoUrl,
+      description,
+      cuisineType,
       operatingHours,
+      acceptsOrders,
       isActive,
       isVerified,
       createdAt,
@@ -761,7 +842,11 @@ abstract class _Restaurant implements Restaurant {
       required final String email,
       final String? tin,
       @JsonKey(name: 'business_permit') final String? businessPermit,
+      @JsonKey(name: 'logo_url') final String? logoUrl,
+      final String? description,
+      @JsonKey(name: 'cuisine_type') final String? cuisineType,
       @JsonKey(name: 'operating_hours') final OperatingHours? operatingHours,
+      @JsonKey(name: 'accepts_orders') final bool acceptsOrders,
       @JsonKey(name: 'is_active') final bool isActive,
       @JsonKey(name: 'is_verified') final bool isVerified,
       @JsonKey(name: 'created_at') required final DateTime createdAt,
@@ -794,8 +879,19 @@ abstract class _Restaurant implements Restaurant {
   @JsonKey(name: 'business_permit')
   String? get businessPermit;
   @override
+  @JsonKey(name: 'logo_url')
+  String? get logoUrl;
+  @override
+  String? get description;
+  @override
+  @JsonKey(name: 'cuisine_type')
+  String? get cuisineType;
+  @override
   @JsonKey(name: 'operating_hours')
   OperatingHours? get operatingHours;
+  @override
+  @JsonKey(name: 'accepts_orders')
+  bool get acceptsOrders;
   @override
   @JsonKey(name: 'is_active')
   bool get isActive;

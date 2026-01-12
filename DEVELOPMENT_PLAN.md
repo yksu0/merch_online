@@ -1,5 +1,32 @@
-
 # GoTawee Merchant App - Development Plan
+
+## PHASE 1 STATUS: IN PROGRESS (as of Jan 13, 2026)
+
+Current Progress:
+- Login (complete)
+- Owner registration with approval workflow (complete)
+- Staff invite system (complete: generate, verify, register, copy, delete; 6-char codes)
+- Database constraint for invite codes (complete: 6-char alphanumeric)
+- Staff registration flow (complete: with invite code, no email verification required for staff)
+- Owner and staff can login and use the app (complete)
+- All RLS and database fixes for staff_invites (complete)
+- Email confirmation still enabled for all users (can be disabled for staff if needed)
+- Activity log and notification preferences backend ready, UI not implemented
+- Password Reset Flow (COMPLETE)
+  - Supabase Auth integration (complete)
+  - ForgotPasswordPage UI (complete)
+  - ResetPasswordPage UI (complete)
+  - Email-based password reset (complete)
+  - See PASSWORD_RESET_TESTING_GUIDE.md for testing instructions
+- PENDING: Session Management (not yet implemented)
+
+Next Steps (when resuming Phase 1):
+1. Implement Session Management (token refresh, expiry, logout)
+2. Add UI for activity log and notification preferences (optional)
+3. Test password reset flow in development and production
+
+---
+
 
 ## Project Status
 ## App Pages & Navigation
@@ -22,13 +49,13 @@ This section lists all main pages/screens in the app, their purpose, and the rec
 | TrackingPage           | /tracking                 | Delivery/order tracking (owner/staff)                            |
 | AnalyticsPage          | /analytics                | Analytics and reports (owner)                                    |
 
-**Navigation Example (using named routes):**
+Navigation Example (using named routes):
 
 ```dart
 Navigator.pushNamed(context, '/orders');
 ```
 
-**Route Table Example (for MaterialApp):**
+Route Table Example (for MaterialApp):
 
 ```dart
 routes: {
@@ -48,7 +75,7 @@ routes: {
 },
 ```
 
-> **Tip:** Always use the same route names in navigation and in your route table to avoid confusion and bugs.
+Tip: Always use the same route names in navigation and in your route table to avoid confusion and bugs.
 
 - Flutter UI/Frontend complete (placeholder)
 - Supabase database configured
@@ -59,22 +86,21 @@ routes: {
 
 ---
 
-
 ## Development Phases
 
-### **PHASE 1: Core Authentication & User Management** (Week 1)
-**Priority: CRITICAL** - Foundation for all other features
+### PHASE 1: Core Authentication & User Management (Week 1)
+Priority: CRITICAL - Foundation for all other features
 
 #### 1.1 Complete Authentication Flow
 - [x] Login (DONE)
 - [x] Owner Registration with Approval Workflow (admin web, no email verification yet)
   - Implemented in admin web, pending email verification (e.g., PHPMailer)
-  - Connect to `merchant_approval_requests` table
+  - Connect to merchant_approval_requests table
   - Auto-create restaurant entry
-- [ ] Staff Invite System
-  - Generate unique invite codes
-  - Implement invite code validation
-  - Create staff account on code redemption
+- [x] Staff Invite System
+  - Generate unique invite codes (StaffPage _addStaff implementation)
+  - Implement invite code validation (StaffRegistrationPage)
+  - Create staff account on code redemption (registerStaff in supabase_service)
 - [ ] Password Reset Flow
   - Generate reset codes
   - Email delivery (if applicable)
@@ -84,30 +110,41 @@ routes: {
   - Handle session expiry
   - Logout cleanup
 
-**Deliverables:**
+Deliverables:
 - Working registration for owners (approval via admin web, email verification pending)
 - Staff can join via invite codes
-- Users can reset passwords
-- Persistent login sessions
+- Users can reset passwords via email (DONE)
+- Persistent login sessions (partial - needs session management)
 
-**Database Tables:** `merchant_users`, `merchant_approval_requests`, `staff_invites`, `password_reset_requests`
+Database Tables: merchant_users, merchant_approval_requests, staff_invites, password_reset_requests
 
 ---
 
-### **PHASE 2: User Profile & Restaurant Setup** (Week 1-2)
-**Priority: HIGH** - Users need to manage their information
+## PHASE 2: User Profile & Restaurant Setup (Week 1-2)
+Priority: HIGH - Users need to manage their information
 
-#### 2.1 User Profile Management
-- [ ] Fetch current user profile
-- [ ] Update profile information
+#### 2.1 User Profile Management ✅ BACKEND COMPLETE
+- [x] Fetch current user profile
+- [x] Update profile information
   - First/last name
   - Phone number
   - Profile image upload (Supabase Storage)
-- [ ] Change password functionality
-- [ ] Activity logs for profile changes
+- [x] Change password functionality
+- [x] Activity logs for profile changes
+- [ ] Profile UI implementation (backend ready, UI pending)
+
+**Implementation Details:**
+- Created `UpdateProfileRequest`, `ChangePasswordRequest` models in `profile_models.dart`
+- Added service methods: `getCurrentUserProfile()`, `updateCurrentUserProfile()`, `uploadProfileImage()`, `changePassword()`
+- Integrated with Supabase Storage bucket: `merchant-assets/profile_images/`
+- Activity logging for all profile changes
+- Comprehensive password validation (8+ chars, uppercase, lowercase, numbers)
+- See `PHASE_2_1_USER_PROFILE_SUMMARY.md` for full details
 
 #### 2.2 Restaurant Profile (Owner Only)
-- [ ] Create `restaurants` table if not exists
+- [x] Restaurants table exists (verified)
+- [x] Backend methods ready: `updateRestaurantProfile()`, `uploadRestaurantImage()`
+- [ ] Create restaurant profile UI page
 - [ ] Fetch restaurant details
 - [ ] Update restaurant information
   - Business name
@@ -116,18 +153,20 @@ routes: {
   - Operating hours
   - Logo/images
 - [ ] Business settings
+- [ ] Role-based access control (owner only)
 
-**Deliverables:**
-- Users can view/edit profiles
-- Owners can manage restaurant info
-- Profile images working
+Deliverables:
+- Users can view/edit profiles (backend done, UI pending)
+- Owners can manage restaurant info (backend done, UI pending)
+- Profile images working ✅
+- Password change working ✅
 
-**Database Tables:** `restaurants`, `merchant_users`
+Database Tables: `restaurants` ✅, `merchant_users` ✅, `user_activity_log` ✅
 
 ---
 
-### **PHASE 3: Dashboard & Analytics Foundation** (Week 2)
-**Priority: HIGH** - Owners need visibility into business
+### PHASE 3: Dashboard & Analytics Foundation (Week 2)
+Priority: HIGH - Owners need visibility into business
 
 #### 3.1 Owner Dashboard
 - [ ] Create `orders` table structure
@@ -153,17 +192,17 @@ routes: {
 - [ ] Performance metrics
 - [ ] Export reports
 
-**Deliverables:**
+Deliverables:
 - Real dashboard data
 - Working analytics charts
 - Order statistics
 
-**Database Tables:** `orders`, `order_items`, `revenue_tracking`, `analytics_snapshots`
+Database Tables: `orders`, `order_items`, `revenue_tracking`, `analytics_snapshots`
 
 ---
 
-### **PHASE 4: Menu Management System** (Week 3)
-**Priority: HIGH** - Core business feature
+### PHASE 4: Menu Management System (Week 3)
+Priority: HIGH - Core business feature
 
 #### 4.1 Database Schema
 ```sql
@@ -199,18 +238,18 @@ routes: {
 - [ ] Search functionality
 - [ ] Sort by name/price/popularity
 
-**Deliverables:**
+Deliverables:
 - Full menu CRUD for owners
 - Staff can manage availability
 - Images working
 - Search/filter functional
 
-**Database Tables:** `menu_categories`, `menu_items`, `menu_item_options`, `menu_activity_logs`
+Database Tables: `menu_categories`, `menu_items`, `menu_item_options`, `menu_activity_logs`
 
 ---
 
-### **PHASE 5: Order Management System** (Week 4)
-**Priority: CRITICAL** - Core business operation
+### PHASE 5: Order Management System (Week 4)
+Priority: CRITICAL - Core business operation
 
 #### 5.1 Order Schema
 ```sql
@@ -240,18 +279,18 @@ routes: {
 - [ ] Notification system
 - [ ] Sound alerts for new orders
 
-**Deliverables:**
+Deliverables:
 - Staff can manage orders end-to-end
 - Real-time order updates
 - Order status tracking
 - Order history accessible
 
-**Database Tables:** `orders`, `order_items`, `order_status_history`
+Database Tables: `orders`, `order_items`, `order_status_history`
 
 ---
 
-### **PHASE 6: Staff Management System** (Week 5)
-**Priority: MEDIUM** - Owner oversight
+### PHASE 6: Staff Management System (Week 5)
+Priority: MEDIUM - Owner oversight
 
 #### 6.1 Staff Overview
 - [ ] View all staff members
@@ -280,18 +319,18 @@ routes: {
 - [ ] Reactivate accounts
 - [ ] Reset staff passwords (admin)
 
-**Deliverables:**
+Deliverables:
 - Invite code system working
 - Staff list with details
 - Activity monitoring functional
 - Account management working
 
-**Database Tables:** `staff_invites`, `activity_logs`, `merchant_users`
+Database Tables: `staff_invites`, `activity_logs`, `merchant_users`
 
 ---
 
-### **PHASE 7: Activity Logging System** (Week 5)
-**Priority: MEDIUM** - Audit trail and compliance
+### PHASE 7: Activity Logging System (Week 5)
+Priority: MEDIUM - Audit trail and compliance
 
 #### 7.1 Comprehensive Activity Logging
 - [ ] Create `activity_logs` table
@@ -315,18 +354,18 @@ activity_logs (
 - [ ] Export activity logs
 - [ ] Real-time updates
 
-**Deliverables:**
+Deliverables:
 - All actions logged
 - Activity feed visible to owners
 - Searchable and filterable
 - Export capability
 
-**Database Tables:** `activity_logs`
+Database Tables: `activity_logs`
 
 ---
 
-### **PHASE 8: Refund & Customer Service** (Week 6)
-**Priority: MEDIUM** - Customer satisfaction
+### PHASE 8: Refund & Customer Service (Week 6)
+Priority: MEDIUM - Customer satisfaction
 
 #### 8.1 Refund System Schema
 ```sql
@@ -355,18 +394,18 @@ activity_logs (
 - [ ] Override decisions
 - [ ] Financial reconciliation view
 
-**Deliverables:**
+Deliverables:
 - Refund request handling
 - Documentation validation
 - Complaint tracking
 - Financial reports for refunds
 
-**Database Tables:** `refund_requests`, `customer_complaints`, `refund_documents`
+Database Tables: `refund_requests`, `customer_complaints`, `refund_documents`
 
 ---
 
-### **PHASE 9: Notifications & Real-time Features** (Week 6)
-**Priority: MEDIUM** - Enhanced UX
+### PHASE 9: Notifications & Real-time Features (Week 6)
+Priority: MEDIUM - Enhanced UX
 
 #### 9.1 Notification System
 - [ ] Create `notifications` table
@@ -385,17 +424,17 @@ activity_logs (
 - [ ] Pending approvals
 - [ ] System health alerts
 
-**Deliverables:**
+Deliverables:
 - Real-time notifications working
 - Notification preferences
 - Alert system functional
 
-**Database Tables:** `notifications`, `notification_preferences`
+Database Tables: `notifications`, `notification_preferences`
 
 ---
 
-### **PHASE 10: Advanced Features** (Week 7-8)
-**Priority: LOW** - Nice to have
+### PHASE 10: Advanced Features (Week 7-8)
+Priority: LOW - Nice to have
 
 #### 10.1 Inventory Management
 - [ ] Stock tracking
@@ -422,7 +461,7 @@ activity_logs (
 - [ ] Translations for UI
 - [ ] Localized formats
 
-**Deliverables:**
+Deliverables:
 - Inventory tracking
 - Report generation
 - Settings management
@@ -430,8 +469,8 @@ activity_logs (
 
 ---
 
-### **PHASE 11: Testing & Quality Assurance** (Week 8-9)
-**Priority: CRITICAL** - Before production
+### PHASE 11: Testing & Quality Assurance (Week 8-9)
+Priority: CRITICAL - Before production
 
 #### 11.1 Unit Tests
 - [ ] Service layer tests
@@ -464,7 +503,7 @@ activity_logs (
 - [ ] API security
 - [ ] Data encryption
 
-**Deliverables:**
+Deliverables:
 - Comprehensive test coverage
 - Performance benchmarks
 - Security audit report
@@ -472,8 +511,8 @@ activity_logs (
 
 ---
 
-### **PHASE 12: Deployment & Production** (Week 9-10)
-**Priority: CRITICAL** - Go live
+### PHASE 12: Deployment & Production (Week 9-10)
+Priority: CRITICAL - Go live
 
 #### 12.1 Production Environment
 - [ ] Production Supabase project
@@ -505,7 +544,7 @@ activity_logs (
 - [ ] Deployment guide
 - [ ] Troubleshooting guide
 
-**Deliverables:**
+Deliverables:
 - Live production app
 - Monitoring in place
 - Documentation complete

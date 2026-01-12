@@ -10,6 +10,7 @@ import '../../../../shared/models/activity_log_model.dart';
 import '../../../../core/providers/supabase_providers.dart';
 import 'owner_registration_page.dart';
 import 'staff_registration_page.dart';
+import 'forgot_password_page.dart';
 
 /// Login page for both Owner and Staff authentication
 class LoginPage extends ConsumerStatefulWidget {
@@ -629,10 +630,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   }
 
   void _handleForgotPassword() {
-    // TODO: Navigate to forgot password screen
-    AppUtils.showSnackBar(
+    Navigator.push(
       context,
-      'Forgot password feature coming soon',
+      MaterialPageRoute(
+        builder: (context) => const ForgotPasswordPage(),
+      ),
     );
   }
 

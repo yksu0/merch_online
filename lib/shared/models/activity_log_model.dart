@@ -19,6 +19,12 @@ enum ActivityType {
   passwordReset,
   @JsonValue('profile_update')
   profileUpdate,
+  @JsonValue('password_changed')
+  passwordChanged,
+  @JsonValue('profile_updated')
+  profileUpdated,
+  @JsonValue('restaurant_updated')
+  restaurantUpdated,
 }
 
 /// User activity log model
@@ -58,6 +64,12 @@ class UserActivityLog with _$UserActivityLog {
         return '🔑';
       case ActivityType.profileUpdate:
         return '✏️';
+      case ActivityType.passwordChanged:
+        return '🔐';
+      case ActivityType.profileUpdated:
+        return '📝';
+      case ActivityType.restaurantUpdated:
+        return '🏪';
     }
   }
 }

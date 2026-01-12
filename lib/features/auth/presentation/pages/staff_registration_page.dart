@@ -72,11 +72,18 @@ class _StaffRegistrationPageState extends ConsumerState<StaffRegistrationPage> {
     try {
       final supabaseService = ref.read(supabaseServiceProvider);
       
-      // Format code as XXX-XXX
-      final formattedCode = '${code.substring(0, 3)}-${code.substring(3, 6)}';
+      // Use the code directly (6-character alphanumeric, no formatting needed)
+      final inviteCode = code.toUpperCase();
+      
+      print('DEBUG: Searching for invite code: $inviteCode');
       
       // Verify invite code
-      final invite = await supabaseService.getStaffInviteByCode(formattedCode);
+      final invite = await supabaseService.getStaffInviteByCode(inviteCode);
+      
+      print('DEBUG: Invite found: ${invite != null}');
+      if (invite != null) {
+        print('DEBUG: Invite details - isValid: ${invite.isValid}, expires: ${invite.expiresAt}');
+      }
       
       if (invite == null) {
         throw Exception('Invalid invite code');
@@ -94,7 +101,7 @@ class _StaffRegistrationPageState extends ConsumerState<StaffRegistrationPage> {
       }
 
       setState(() {
-        _verifiedInviteCode = formattedCode;
+        _verifiedInviteCode = inviteCode;
         _inviteData = {
           'invite': invite.toJson(),
           'restaurant': restaurant.toJson(),
@@ -157,9 +164,27 @@ class _StaffRegistrationPageState extends ConsumerState<StaffRegistrationPage> {
       }
     } catch (error) {
       if (mounted) {
+        // Extract meaningful error message
+        String errorMessage = error.toString();
+        
+        // Handle Supabase Auth exceptions
+        if (errorMessage.contains('email_address_invalid')) {
+          errorMessage = 'This email address is already registered. Please use a different email or contact support.';
+        } else if (errorMessage.contains('already registered')) {
+          errorMessage = 'This email is already in use. Please try logging in instead.';
+        } else {
+          // Clean up generic error messages
+          errorMessage = errorMessage
+              .replaceAll('Exception: ', '')
+              .replaceAll('AuthApiException(message: ', '')
+              .replaceAll(', statusCode:', '\nError code:')
+              .replaceAll(', code:', '\nCode:')
+              .replaceAll(')', '');
+        }
+        
         AppUtils.showSnackBar(
           context,
-          error.toString().replaceAll('Exception: ', ''),
+          errorMessage,
           isError: true,
         );
       }
@@ -478,68 +503,118 @@ class _StaffRegistrationPageState extends ConsumerState<StaffRegistrationPage> {
         const SizedBox(height: 12),
 
         // Code Input Boxes
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: List.generate(6, (index) {
-            return Container(
-              margin: EdgeInsets.only(
-                right: index == 2 ? 16 : (index == 5 ? 0 : 8),
-                left: index == 3 ? 8 : 0,
-              ),
-              child: SizedBox(
-                width: 45,
-                height: 56,
-                child: TextField(
-                  controller: _codeControllers[index],
-                  focusNode: _codeFocusNodes[index],
-                  textAlign: TextAlign.center,
-                  maxLength: 1,
-                  keyboardType: TextInputType.text,
-                  textCapitalization: TextCapitalization.characters,
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: AppTypography.bold,
-                    color: AppColors.evergreen,
-                  ),
-                  decoration: InputDecoration(
-                    counterText: '',
-                    filled: true,
-                    fillColor: Colors.grey[100],
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: Colors.grey[300]!),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: Colors.grey[300]!),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: AppColors.turfGreen, width: 2),
-                    ),
-                  ),
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9]')),
-                  ],
-                  onChanged: (value) {
-                    if (value.isNotEmpty && index < 5) {
-                      _codeFocusNodes[index + 1].requestFocus();
-                    }
-                  },
-                  onTap: () {
-                    _codeControllers[index].selection = TextSelection.fromPosition(
-                      TextPosition(offset: _codeControllers[index].text.length),
-                    );
-                  },
+        Focus(
+          onKeyEvent: (node, event) {
+            // Handle backspace on empty field
+            if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.backspace) {
+              final currentIndex = _codeFocusNodes.indexWhere((node) => node.hasFocus);
+              if (currentIndex > 0 && _codeControllers[currentIndex].text.isEmpty) {
+                _codeFocusNodes[currentIndex - 1].requestFocus();
+                return KeyEventResult.handled;
+              }
+            }
+            return KeyEventResult.ignored;
+          },
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: List.generate(6, (index) {
+              return Container(
+                margin: EdgeInsets.only(
+                  right: index == 2 ? 16 : (index == 5 ? 0 : 8),
+                  left: index == 3 ? 8 : 0,
                 ),
-              ),
-            );
-          }),
+                child: SizedBox(
+                  width: 50,
+                  height: 60,
+                  child: RawKeyboardListener(
+                    focusNode: FocusNode(),
+                    onKey: (event) {
+                      // Detect Ctrl+V or Cmd+V paste
+                      if (event is RawKeyDownEvent && 
+                          (event.isControlPressed || event.isMetaPressed) && 
+                          event.logicalKey == LogicalKeyboardKey.keyV) {
+                        // Handle paste from clipboard
+                        Clipboard.getData('text/plain').then((data) {
+                          if (data?.text != null) {
+                            final pastedText = data!.text!.toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
+                            
+                            // Clear all fields
+                            for (var i = 0; i < 6; i++) {
+                              _codeControllers[i].clear();
+                            }
+                            
+                            // Fill fields with pasted characters
+                            for (var i = 0; i < pastedText.length && i < 6; i++) {
+                              _codeControllers[i].text = pastedText[i];
+                            }
+                            
+                            // Focus on the last filled field
+                            final nextFocusIndex = pastedText.length < 6 ? pastedText.length : 5;
+                            _codeFocusNodes[nextFocusIndex].requestFocus();
+                          }
+                        });
+                      }
+                    },
+                    child: TextField(
+                      controller: _codeControllers[index],
+                      focusNode: _codeFocusNodes[index],
+                      textAlign: TextAlign.center,
+                      maxLength: 1,
+                      keyboardType: TextInputType.text,
+                      textCapitalization: TextCapitalization.characters,
+                      style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: AppTypography.bold,
+                        color: AppColors.evergreen,
+                        fontFamily: 'monospace',
+                        letterSpacing: 0,
+                      ),
+                      decoration: InputDecoration(
+                        counterText: '',
+                        filled: true,
+                        fillColor: Colors.grey[100],
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: Colors.grey[300]!),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: Colors.grey[300]!),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: AppColors.turfGreen, width: 2),
+                        ),
+                      ),
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9]')),
+                      ],
+                      onChanged: (value) {
+                        if (value.isEmpty) {
+                          return; // Handled by Focus onKeyEvent
+                        } else if (value.length == 1) {
+                          // Single character: move to next
+                          if (index < 5) {
+                            _codeFocusNodes[index + 1].requestFocus();
+                          }
+                        }
+                      },
+                      onTap: () {
+                        _codeControllers[index].selection = TextSelection.fromPosition(
+                          TextPosition(offset: _codeControllers[index].text.length),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ),
         ),
         const SizedBox(height: 12),
         Center(
           child: Text(
-            'Code format: XXX-XXX',
+            '6-character alphanumeric code',
             style: TextStyle(
               fontSize: 12,
               color: Colors.grey[500],
