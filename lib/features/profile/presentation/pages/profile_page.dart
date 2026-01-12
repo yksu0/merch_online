@@ -1,394 +1,723 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/app_constants.dart';
-import '../../../../shared/widgets/common_widgets.dart';
+import '../../../../shared/models/user_model.dart';
 
 class ProfilePage extends ConsumerStatefulWidget {
-  const ProfilePage({super.key});
+  final UserRole userRole;
+
+  const ProfilePage({
+    super.key,
+    required this.userRole,
+  });
 
   @override
   ConsumerState<ProfilePage> createState() => _ProfilePageState();
 }
 
 class _ProfilePageState extends ConsumerState<ProfilePage> {
+  final _restaurantNameController = TextEditingController(text: 'Go Tawee');
+  final _addressController = TextEditingController(text: '123 Mabuhay Street, Makati City, Metro Manila 1200');
+  final _restaurantPhoneController = TextEditingController(text: '+63 2 8123 4567');
+  final _restaurantEmailController = TextEditingController(text: 'info@gotawee.ph');
+  final _weekdayHoursController = TextEditingController(text: '10:00 AM - 9:00 PM');
+  final _weekendHoursController = TextEditingController(text: '9:00 AM - 10:00 PM');
+
+  final _ownerNameController = TextEditingController(text: 'Juan Dela Cruz');
+  final _ownerEmailController = TextEditingController(text: 'owner@gotawee.ph');
+  final _ownerPhoneController = TextEditingController(text: '+63 917 123 4567');
+
+  final _currentPasswordController = TextEditingController();
+  final _newPasswordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
+
+  final _businessNameController = TextEditingController(text: 'Go Tawee Filipino Cuisine Inc.');
+  final _tinController = TextEditingController(text: '123-456-789-000');
+  final _permitController = TextEditingController(text: 'BP-2025-12345');
+
+  bool _emailNotifications = true;
+  bool _orderAlerts = true;
+  bool _staffActivity = false;
+  bool _dailyReports = true;
+  bool _lowStockAlerts = true;
+
+  bool _obscureCurrentPassword = true;
+  bool _obscureNewPassword = true;
+  bool _obscureConfirmPassword = true;
+
+  @override
+  void dispose() {
+    _restaurantNameController.dispose();
+    _addressController.dispose();
+    _restaurantPhoneController.dispose();
+    _restaurantEmailController.dispose();
+    _weekdayHoursController.dispose();
+    _weekendHoursController.dispose();
+    _ownerNameController.dispose();
+    _ownerEmailController.dispose();
+    _ownerPhoneController.dispose();
+    _currentPasswordController.dispose();
+    _newPasswordController.dispose();
+    _confirmPasswordController.dispose();
+    _businessNameController.dispose();
+    _tinController.dispose();
+    _permitController.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.porcelain,
-      appBar: AppBar(
-        title: Text(
-          'Profile & Settings',
-          style: TextStyle(
-            color: AppColors.evergreen,
-            fontWeight: AppTypography.semiBold,
-          ),
-        ),
-        backgroundColor: AppColors.porcelain,
-        elevation: 0,
-        leading: Builder(
-          builder: (context) => IconButton(
-            icon: Icon(Icons.menu, color: AppColors.evergreen),
-            onPressed: () => Scaffold.of(context).openDrawer(),
-          ),
-        ),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.edit, color: AppColors.turfGreen),
-            onPressed: _editProfile,
-          ),
-        ],
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppDimensions.containerPadding),
-          child: Column(
-            children: [
-              // Profile Header
-              _buildProfileHeader(),
-              
-              const SizedBox(height: AppDimensions.sectionSpacing),
-              
-              // Restaurant Info
-              _buildRestaurantInfo(),
-              
-              const SizedBox(height: AppDimensions.sectionSpacing),
-              
-              // Settings Sections
-              _buildSettingsSection(),
-            ],
-          ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            _buildRestaurantProfileSection(),
+            const SizedBox(height: 16),
+            _buildOwnerAccountSection(),
+            const SizedBox(height: 16),
+            _buildChangePasswordSection(),
+            const SizedBox(height: 16),
+            _buildBusinessInformationSection(),
+            const SizedBox(height: 16),
+            _buildNotificationPreferencesSection(),
+            const SizedBox(height: 16),
+            _buildDangerZoneSection(),
+            const SizedBox(height: 80),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildProfileHeader() {
-    return AppCard(
-      child: Column(
-        children: [
-          // Profile Picture
-          Container(
-            width: 100,
-            height: 100,
-            decoration: BoxDecoration(
-              color: AppColors.turfGreen,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.shadowMedium,
-                  blurRadius: 8,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: const Icon(
-              Icons.person,
-              size: 50,
-              color: Colors.white,
-            ),
-          ),
-          
-          const SizedBox(height: AppDimensions.componentSpacing),
-          
-          // User Details
-          Text(
-            'John Restaurant Owner',
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-              color: AppColors.evergreen,
-              fontWeight: AppTypography.semiBold,
-            ),
-          ),
-          
-          const SizedBox(height: AppDimensions.elementSpacing / 2),
-          
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppDimensions.componentSpacing,
-              vertical: AppDimensions.elementSpacing / 2,
-            ),
-            decoration: BoxDecoration(
-              color: AppColors.turfGreen.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(AppDimensions.cardRadius / 2),
-            ),
-            child: Text(
-              'Restaurant Owner',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: AppColors.turfGreen,
-                fontWeight: AppTypography.semiBold,
-              ),
-            ),
-          ),
-          
-          const SizedBox(height: AppDimensions.elementSpacing),
-          
-          Text(
-            'john@gotaweerestaurant.com',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: AppColors.statusOffline,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildRestaurantInfo() {
-    return AppCard(
+  Widget _buildRestaurantProfileSection() {
+    return _SectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Icon(
-                Icons.restaurant,
-                color: AppColors.turfGreen,
-                size: AppDimensions.iconLg,
-              ),
-              const SizedBox(width: AppDimensions.elementSpacing),
-              Text(
-                'Restaurant Information',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+          Text(
+            'Restaurant Profile',
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  color: AppColors.evergreen,
+                  fontWeight: AppTypography.bold,
+                ),
+          ),
+          const SizedBox(height: 16),
+          _FormField(
+            label: 'Restaurant Name',
+            controller: _restaurantNameController,
+          ),
+          const SizedBox(height: 16),
+          _FormField(
+            label: 'Address',
+            controller: _addressController,
+            maxLines: 3,
+          ),
+          const SizedBox(height: 16),
+          _FormField(
+            label: 'Phone Number',
+            controller: _restaurantPhoneController,
+            keyboardType: TextInputType.phone,
+          ),
+          const SizedBox(height: 16),
+          _FormField(
+            label: 'Email Address',
+            controller: _restaurantEmailController,
+            keyboardType: TextInputType.emailAddress,
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Operating Hours',
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: AppColors.evergreen,
                   fontWeight: AppTypography.semiBold,
                 ),
-              ),
-            ],
           ),
-          
-          const SizedBox(height: AppDimensions.componentSpacing),
-          
-          _buildInfoRow(Icons.store, 'Restaurant Name', 'Go Tawee Thai Kitchen'),
-          _buildInfoRow(Icons.location_on, 'Address', '123 Main St, Downtown'),
-          _buildInfoRow(Icons.phone, 'Phone', '+1 (555) 123-4567'),
-          _buildInfoRow(Icons.schedule, 'Hours', '11:00 AM - 10:00 PM'),
-          _buildInfoRow(Icons.star, 'Rating', '4.8 (245 reviews)'),
+          const SizedBox(height: 8),
+          Text(
+            'Monday - Friday',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: AppColors.evergreen.withOpacity(0.7),
+                ),
+          ),
+          const SizedBox(height: 4),
+          _FormField(
+            controller: _weekdayHoursController,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Saturday - Sunday',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: AppColors.evergreen.withOpacity(0.7),
+                ),
+          ),
+          const SizedBox(height: 4),
+          _FormField(
+            controller: _weekendHoursController,
+          ),
+          const SizedBox(height: 20),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: () {},
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.turfGreen,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: const Text('Save Restaurant Profile'),
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildInfoRow(IconData icon, String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppDimensions.componentSpacing),
+  Widget _buildOwnerAccountSection() {
+    return _SectionCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Owner Account',
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  color: AppColors.evergreen,
+                  fontWeight: AppTypography.bold,
+                ),
+          ),
+          const SizedBox(height: 16),
+          _FormField(
+            label: 'Full Name',
+            controller: _ownerNameController,
+          ),
+          const SizedBox(height: 16),
+          _FormField(
+            label: 'Email Address',
+            controller: _ownerEmailController,
+            keyboardType: TextInputType.emailAddress,
+          ),
+          const SizedBox(height: 16),
+          _FormField(
+            label: 'Phone Number',
+            controller: _ownerPhoneController,
+            keyboardType: TextInputType.phone,
+          ),
+          const SizedBox(height: 20),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: () {},
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.turfGreen,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: const Text('Save Account Info'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildChangePasswordSection() {
+    return _SectionCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Change Password',
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  color: AppColors.evergreen,
+                  fontWeight: AppTypography.bold,
+                ),
+          ),
+          const SizedBox(height: 16),
+          _PasswordField(
+            label: 'Current Password',
+            controller: _currentPasswordController,
+            obscureText: _obscureCurrentPassword,
+            onToggleVisibility: () {
+              setState(() {
+                _obscureCurrentPassword = !_obscureCurrentPassword;
+              });
+            },
+          ),
+          const SizedBox(height: 16),
+          _PasswordField(
+            label: 'New Password',
+            controller: _newPasswordController,
+            obscureText: _obscureNewPassword,
+            onToggleVisibility: () {
+              setState(() {
+                _obscureNewPassword = !_obscureNewPassword;
+              });
+            },
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Minimum 8 characters, include uppercase, lowercase, and numbers',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: AppColors.evergreen.withOpacity(0.6),
+                  fontSize: 11,
+                ),
+          ),
+          const SizedBox(height: 16),
+          _PasswordField(
+            label: 'Confirm New Password',
+            controller: _confirmPasswordController,
+            obscureText: _obscureConfirmPassword,
+            onToggleVisibility: () {
+              setState(() {
+                _obscureConfirmPassword = !_obscureConfirmPassword;
+              });
+            },
+          ),
+          const SizedBox(height: 20),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: () {},
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.turfGreen,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: const Text('Change Password'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBusinessInformationSection() {
+    return _SectionCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Business Information',
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  color: AppColors.evergreen,
+                  fontWeight: AppTypography.bold,
+                ),
+          ),
+          const SizedBox(height: 16),
+          _FormField(
+            label: 'Registered Business Name',
+            controller: _businessNameController,
+          ),
+          const SizedBox(height: 16),
+          _FormField(
+            label: 'Tax Identification Number (TIN)',
+            controller: _tinController,
+          ),
+          const SizedBox(height: 16),
+          _FormField(
+            label: 'Business Permit Number',
+            controller: _permitController,
+          ),
+          const SizedBox(height: 20),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: () {},
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.turfGreen,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: const Text('Save Business Info'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNotificationPreferencesSection() {
+    return _SectionCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Notification Preferences',
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  color: AppColors.evergreen,
+                  fontWeight: AppTypography.bold,
+                ),
+          ),
+          const SizedBox(height: 16),
+          _NotificationItem(
+            title: 'Email Notifications',
+            description: 'Receive updates via email',
+            value: _emailNotifications,
+            onChanged: (value) {
+              setState(() {
+                _emailNotifications = value;
+              });
+            },
+          ),
+          const SizedBox(height: 12),
+          _NotificationItem(
+            title: 'Order Alerts',
+            description: 'Get notified about new orders',
+            value: _orderAlerts,
+            onChanged: (value) {
+              setState(() {
+                _orderAlerts = value;
+              });
+            },
+          ),
+          const SizedBox(height: 12),
+          _NotificationItem(
+            title: 'Staff Activity',
+            description: 'Notifications for staff login/logout',
+            value: _staffActivity,
+            onChanged: (value) {
+              setState(() {
+                _staffActivity = value;
+              });
+            },
+          ),
+          const SizedBox(height: 12),
+          _NotificationItem(
+            title: 'Daily Reports',
+            description: 'Receive daily sales summary',
+            value: _dailyReports,
+            onChanged: (value) {
+              setState(() {
+                _dailyReports = value;
+              });
+            },
+          ),
+          const SizedBox(height: 12),
+          _NotificationItem(
+            title: 'Low Stock Alerts',
+            description: 'Alert when menu items are unavailable',
+            value: _lowStockAlerts,
+            onChanged: (value) {
+              setState(() {
+                _lowStockAlerts = value;
+              });
+            },
+          ),
+          const SizedBox(height: 20),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: () {},
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.turfGreen,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: const Text('Save Preferences'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDangerZoneSection() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: AppColors.merchantDanger.withOpacity(0.3),
+          width: 2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.06),
+            blurRadius: 12,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Danger Zone',
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  color: AppColors.merchantDanger,
+                  fontWeight: AppTypography.bold,
+                ),
+          ),
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: AppColors.merchantDanger.withOpacity(0.05),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Delete Account',
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                              color: AppColors.evergreen,
+                              fontWeight: AppTypography.bold,
+                            ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Permanently delete your account and all data',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: AppColors.evergreen.withOpacity(0.7),
+                            ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                ElevatedButton(
+                  onPressed: () {},
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.merchantDanger,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  child: const Text('Delete Account'),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SectionCard extends StatelessWidget {
+  final Widget child;
+
+  const _SectionCard({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.06),
+            blurRadius: 12,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: child,
+    );
+  }
+}
+
+class _FormField extends StatelessWidget {
+  final String? label;
+  final TextEditingController controller;
+  final int maxLines;
+  final TextInputType? keyboardType;
+
+  const _FormField({
+    this.label,
+    required this.controller,
+    this.maxLines = 1,
+    this.keyboardType,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (label != null) ...[
+          Text(
+            label!,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: AppColors.evergreen,
+                  fontWeight: AppTypography.semiBold,
+                ),
+          ),
+          const SizedBox(height: 8),
+        ],
+        TextField(
+          controller: controller,
+          maxLines: maxLines,
+          keyboardType: keyboardType,
+          decoration: InputDecoration(
+            filled: true,
+            fillColor: AppColors.porcelain.withOpacity(0.5),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(
+                color: AppColors.evergreen.withOpacity(0.1),
+              ),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(
+                color: AppColors.evergreen.withOpacity(0.1),
+              ),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(
+                color: AppColors.turfGreen,
+                width: 2,
+              ),
+            ),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _PasswordField extends StatelessWidget {
+  final String label;
+  final TextEditingController controller;
+  final bool obscureText;
+  final VoidCallback onToggleVisibility;
+
+  const _PasswordField({
+    required this.label,
+    required this.controller,
+    required this.obscureText,
+    required this.onToggleVisibility,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: AppColors.evergreen,
+                fontWeight: AppTypography.semiBold,
+              ),
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          controller: controller,
+          obscureText: obscureText,
+          decoration: InputDecoration(
+            filled: true,
+            fillColor: AppColors.porcelain.withOpacity(0.5),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(
+                color: AppColors.evergreen.withOpacity(0.1),
+              ),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(
+                color: AppColors.evergreen.withOpacity(0.1),
+              ),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(
+                color: AppColors.turfGreen,
+                width: 2,
+              ),
+            ),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            suffixIcon: IconButton(
+              onPressed: onToggleVisibility,
+              icon: Icon(
+                obscureText ? Icons.visibility_off : Icons.visibility,
+                color: AppColors.evergreen.withOpacity(0.5),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _NotificationItem extends StatelessWidget {
+  final String title;
+  final String description;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  const _NotificationItem({
+    required this.title,
+    required this.description,
+    required this.value,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.porcelain.withOpacity(0.3),
+        borderRadius: BorderRadius.circular(12),
+      ),
       child: Row(
         children: [
-          Icon(
-            icon,
-            color: AppColors.merchantInfo,
-            size: 20,
-          ),
-          const SizedBox(width: AppDimensions.elementSpacing),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  label,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppColors.statusOffline,
-                    fontWeight: AppTypography.semiBold,
-                  ),
-                ),
-                const SizedBox(height: AppDimensions.elementSpacing / 4),
-                Text(
-                  value,
+                  title,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppColors.evergreen,
-                  ),
+                        color: AppColors.evergreen,
+                        fontWeight: AppTypography.semiBold,
+                      ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  description,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: AppColors.evergreen.withOpacity(0.7),
+                      ),
                 ),
               ],
             ),
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSettingsSection() {
-    return Column(
-      children: [
-        // Account Settings
-        _buildSettingsCard(
-          'Account Settings',
-          Icons.settings,
-          [
-            _buildSettingsTile(Icons.edit, 'Edit Profile', _editProfile),
-            _buildSettingsTile(Icons.lock, 'Change Password', _changePassword),
-            _buildSettingsTile(Icons.notifications, 'Notifications', _manageNotifications),
-            _buildSettingsTile(Icons.privacy_tip, 'Privacy Settings', _privacySettings),
-          ],
-        ),
-        
-        const SizedBox(height: AppDimensions.componentSpacing),
-        
-        // Business Settings
-        _buildSettingsCard(
-          'Business Settings',
-          Icons.business,
-          [
-            _buildSettingsTile(Icons.schedule, 'Operating Hours', _manageHours),
-            _buildSettingsTile(Icons.delivery_dining, 'Delivery Settings', _deliverySettings),
-            _buildSettingsTile(Icons.payment, 'Payment Methods', _paymentSettings),
-            _buildSettingsTile(Icons.local_offer, 'Promotions', _managePromotions),
-          ],
-        ),
-        
-        const SizedBox(height: AppDimensions.componentSpacing),
-        
-        // Support & Others
-        _buildSettingsCard(
-          'Support & Others',
-          Icons.help,
-          [
-            _buildSettingsTile(Icons.help_center, 'Help Center', _helpCenter),
-            _buildSettingsTile(Icons.contact_support, 'Contact Support', _contactSupport),
-            _buildSettingsTile(Icons.info, 'About', _aboutApp),
-            _buildSettingsTile(Icons.logout, 'Sign Out', _signOut, isDestructive: true),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSettingsCard(String title, IconData titleIcon, List<Widget> children) {
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(
-                titleIcon,
-                color: AppColors.turfGreen,
-                size: AppDimensions.iconMd,
-              ),
-              const SizedBox(width: AppDimensions.elementSpacing),
-              Text(
-                title,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: AppColors.evergreen,
-                  fontWeight: AppTypography.semiBold,
-                ),
-              ),
-            ],
-          ),
-          
-          const SizedBox(height: AppDimensions.componentSpacing),
-          
-          ...children,
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSettingsTile(
-    IconData icon,
-    String title,
-    VoidCallback onTap, {
-    bool isDestructive = false,
-  }) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppDimensions.cardRadius / 2),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            vertical: AppDimensions.componentSpacing,
-            horizontal: AppDimensions.elementSpacing,
-          ),
-          child: Row(
-            children: [
-              Icon(
-                icon,
-                color: isDestructive ? AppColors.merchantError : AppColors.merchantInfo,
-                size: 20,
-              ),
-              const SizedBox(width: AppDimensions.componentSpacing),
-              Expanded(
-                child: Text(
-                  title,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: isDestructive ? AppColors.merchantError : AppColors.evergreen,
-                  ),
-                ),
-              ),
-              Icon(
-                Icons.arrow_forward_ios,
-                color: AppColors.statusOffline,
-                size: 16,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _editProfile() {
-    // TODO: Navigate to edit profile page
-  }
-
-  void _changePassword() {
-    // TODO: Navigate to change password page
-  }
-
-  void _manageNotifications() {
-    // TODO: Navigate to notification settings
-  }
-
-  void _privacySettings() {
-    // TODO: Navigate to privacy settings
-  }
-
-  void _manageHours() {
-    // TODO: Navigate to operating hours management
-  }
-
-  void _deliverySettings() {
-    // TODO: Navigate to delivery settings
-  }
-
-  void _paymentSettings() {
-    // TODO: Navigate to payment methods
-  }
-
-  void _managePromotions() {
-    // TODO: Navigate to promotions management
-  }
-
-  void _helpCenter() {
-    // TODO: Navigate to help center
-  }
-
-  void _contactSupport() {
-    // TODO: Navigate to contact support
-  }
-
-  void _aboutApp() {
-    // TODO: Show about app dialog
-  }
-
-  void _signOut() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Sign Out'),
-        content: const Text('Are you sure you want to sign out?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(context); // Close dialog
-              Navigator.pop(context); // Go back to login
-            },
-            child: Text(
-              'Sign Out',
-              style: TextStyle(color: AppColors.merchantError),
-            ),
+          Switch(
+            value: value,
+            onChanged: onChanged,
+            activeColor: AppColors.turfGreen,
           ),
         ],
       ),

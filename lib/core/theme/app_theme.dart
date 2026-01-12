@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../constants/app_constants.dart';
 
 /// Go Tawee Merchant App Theme Configuration
@@ -9,7 +10,7 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       colorScheme: _lightColorScheme,
-      textTheme: _textTheme,
+      textTheme: GoogleFonts.poppinsTextTheme(_textTheme),
       appBarTheme: _appBarTheme,
       cardTheme: _cardTheme,
       elevatedButtonTheme: _elevatedButtonTheme,
@@ -20,7 +21,7 @@ class AppTheme {
       chipTheme: _chipTheme,
       dividerTheme: _dividerTheme,
       scaffoldBackgroundColor: AppColors.porcelain,
-      fontFamily: AppTypography.primaryFontFamily,
+      fontFamily: GoogleFonts.poppins().fontFamily,
     );
   }
 

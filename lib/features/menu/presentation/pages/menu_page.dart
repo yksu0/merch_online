@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/app_constants.dart';
-import '../../../../shared/widgets/common_widgets.dart';
 
 class MenuPage extends ConsumerStatefulWidget {
   const MenuPage({super.key});
@@ -11,56 +10,36 @@ class MenuPage extends ConsumerStatefulWidget {
 }
 
 class _MenuPageState extends ConsumerState<MenuPage> {
-  String _selectedCategory = 'All';
-  
-  final List<String> _categories = [
-    'All',
-    'Appetizers',
-    'Main Dishes',
-    'Soups',
-    'Desserts',
-    'Beverages',
+  String _selectedCategory = 'all';
+  bool _isGridView = true;
+  final TextEditingController _searchController = TextEditingController();
+
+  final List<Map<String, String>> _categories = [
+    {'id': 'all', 'label': 'All'},
+    {'id': 'appetizers', 'label': 'Appetizers'},
+    {'id': 'main', 'label': 'Main'},
+    {'id': 'desserts', 'label': 'Desserts'},
+    {'id': 'beverages', 'label': 'Beverages'},
   ];
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.porcelain,
-      appBar: AppBar(
-        title: Text(
-          'Menu Management',
-          style: TextStyle(
-            color: AppColors.evergreen,
-            fontWeight: AppTypography.semiBold,
-          ),
-        ),
-        backgroundColor: AppColors.porcelain,
-        elevation: 0,
-        leading: Builder(
-          builder: (context) => IconButton(
-            icon: Icon(Icons.menu, color: AppColors.evergreen),
-            onPressed: () => Scaffold.of(context).openDrawer(),
-          ),
-        ),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.add, color: AppColors.turfGreen),
-            onPressed: _addNewMenuItem,
+      body: Column(
+        children: [
+          _buildCategoryFilters(),
+          _buildSearchAndViewToggle(),
+          Expanded(
+            child: _isGridView ? _buildGridView() : _buildListView(),
           ),
         ],
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Category Filter
-            _buildCategoryFilter(),
-            
-            // Menu Items List
-            Expanded(
-              child: _buildMenuItemsList(),
-            ),
-          ],
-        ),
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: _addNewMenuItem,
@@ -70,289 +49,870 @@ class _MenuPageState extends ConsumerState<MenuPage> {
     );
   }
 
-  Widget _buildCategoryFilter() {
+  Widget _buildCategoryFilters() {
     return Container(
-      height: 60,
-      padding: const EdgeInsets.symmetric(vertical: AppDimensions.elementSpacing),
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: AppDimensions.containerPadding),
-        itemCount: _categories.length,
-        itemBuilder: (context, index) {
-          final category = _categories[index];
-          final isSelected = category == _selectedCategory;
-          
-          return Padding(
-            padding: const EdgeInsets.only(right: AppDimensions.elementSpacing),
-            child: FilterChip(
-              label: Text(category),
-              selected: isSelected,
-              onSelected: (selected) {
-                setState(() {
-                  _selectedCategory = category;
-                });
-              },
-              selectedColor: AppColors.turfGreen.withOpacity(0.2),
-              labelStyle: TextStyle(
-                color: isSelected ? AppColors.turfGreen : AppColors.statusOffline,
-                fontWeight: isSelected ? AppTypography.semiBold : AppTypography.regular,
-              ),
-              side: BorderSide(
-                color: isSelected ? AppColors.turfGreen : AppColors.statusOffline.withOpacity(0.3),
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildMenuItemsList() {
-    final filteredItems = _getFilteredMenuItems();
-    
-    if (filteredItems.isEmpty) {
-      return Center(
-        child: EmptyStateWidget(
-          icon: Icons.restaurant_menu,
-          title: 'No Menu Items',
-          subtitle: 'Add your first menu item to get started',
-        ),
-      );
-    }
-
-    return ListView.builder(
-      padding: const EdgeInsets.all(AppDimensions.containerPadding),
-      itemCount: filteredItems.length,
-      itemBuilder: (context, index) {
-        final item = filteredItems[index];
-        return Padding(
-          padding: const EdgeInsets.only(bottom: AppDimensions.componentSpacing),
-          child: _buildMenuItemCard(item),
-        );
-      },
-    );
-  }
-
-  Widget _buildMenuItemCard(Map<String, dynamic> item) {
-    return AppCard(
+      color: Colors.white,
+      padding: const EdgeInsets.symmetric(vertical: 12),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            children: [
-              // Food Image Placeholder
-              Container(
-                width: 80,
-                height: 80,
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceSecondary,
-                  borderRadius: BorderRadius.circular(AppDimensions.cardRadius),
-                ),
-                child: Icon(
-                  Icons.fastfood,
-                  color: AppColors.statusOffline,
-                  size: AppDimensions.iconLg,
-                ),
-              ),
-              
-              const SizedBox(width: AppDimensions.componentSpacing),
-              
-              // Item Details
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            item['name'],
-                            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              color: AppColors.evergreen,
-                              fontWeight: AppTypography.semiBold,
-                            ),
-                          ),
-                        ),
-                        _buildAvailabilityToggle(item),
-                      ],
-                    ),
-                    
-                    const SizedBox(height: AppDimensions.elementSpacing / 2),
-                    
-                    Text(
-                      item['description'],
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: AppColors.statusOffline,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    
-                    const SizedBox(height: AppDimensions.elementSpacing),
-                    
-                    Row(
-                      children: [
-                        Text(
-                          '${item['price']}',
-                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            color: AppColors.turfGreen,
-                            fontWeight: AppTypography.bold,
-                          ),
-                        ),
-                        const SizedBox(width: AppDimensions.componentSpacing),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppDimensions.elementSpacing,
-                            vertical: AppDimensions.elementSpacing / 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.merchantInfo.withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(AppDimensions.cardRadius / 2),
-                          ),
-                          child: Text(
-                            item['category'],
-                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: AppColors.merchantInfo,
-                              fontWeight: AppTypography.semiBold,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          SizedBox(
+            height: 40,
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              itemCount: _categories.length,
+              itemBuilder: (context, index) {
+                final category = _categories[index];
+                final isSelected = category['id'] == _selectedCategory;
+
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: _CategoryChip(
+                    label: category['label']!,
+                    isSelected: isSelected,
+                    onTap: () {
+                      setState(() {
+                        _selectedCategory = category['id']!;
+                      });
+                    },
+                  ),
+                );
+              },
+            ),
           ),
-          
-          const SizedBox(height: AppDimensions.componentSpacing),
-          
-          // Action Buttons
-          Row(
-            children: [
-              Expanded(
-                child: AppButton(
-                  text: 'Edit',
-                  onPressed: () => _editMenuItem(item),
-                  type: ButtonType.secondary,
-                  icon: Icons.edit,
-                ),
+          const SizedBox(height: 8),
+          Container(
+            height: 3,
+            margin: const EdgeInsets.symmetric(horizontal: 16),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  AppColors.turfGreen.withOpacity(0.3),
+                  AppColors.lightGold.withOpacity(0.3),
+                ],
               ),
-              const SizedBox(width: AppDimensions.elementSpacing),
-              Expanded(
-                child: AppButton(
-                  text: 'Duplicate',
-                  onPressed: () => _duplicateMenuItem(item),
-                  type: ButtonType.text,
-                  icon: Icons.copy,
-                ),
-              ),
-              const SizedBox(width: AppDimensions.elementSpacing),
-              AppButton(
-                text: '',
-                onPressed: () => _deleteMenuItem(item),
-                type: ButtonType.text,
-                icon: Icons.delete,
-                width: 48,
-              ),
-            ],
+              borderRadius: BorderRadius.circular(2),
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildAvailabilityToggle(Map<String, dynamic> item) {
-    return Switch(
-      value: item['isAvailable'],
-      onChanged: (value) => _toggleItemAvailability(item, value),
-      activeColor: AppColors.merchantSuccess,
-      inactiveThumbColor: AppColors.statusOffline,
+  Widget _buildSearchAndViewToggle() {
+    return Container(
+      color: Colors.white,
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      child: Row(
+        children: [
+          Expanded(
+            child: Container(
+              height: 48,
+              decoration: BoxDecoration(
+                color: AppColors.porcelain,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: TextField(
+                controller: _searchController,
+                decoration: InputDecoration(
+                  hintText: 'Search menu...',
+                  hintStyle: TextStyle(
+                    color: AppColors.evergreen.withOpacity(0.5),
+                  ),
+                  prefixIcon: Icon(
+                    Icons.search,
+                    color: AppColors.evergreen.withOpacity(0.5),
+                  ),
+                  border: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                ),
+                onChanged: (value) => setState(() {}),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Container(
+            decoration: BoxDecoration(
+              color: AppColors.turfGreen,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                _ViewToggleButton(
+                  icon: Icons.grid_view,
+                  isSelected: _isGridView,
+                  onTap: () => setState(() => _isGridView = true),
+                ),
+                _ViewToggleButton(
+                  icon: Icons.view_list,
+                  isSelected: !_isGridView,
+                  onTap: () => setState(() => _isGridView = false),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGridView() {
+    final filteredItems = _getFilteredMenuItems();
+
+    if (filteredItems.isEmpty) {
+      return const Center(
+        child: Text('No menu items found'),
+      );
+    }
+
+    return GridView.builder(
+      padding: const EdgeInsets.all(16),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 1,
+        childAspectRatio: 0.85,
+        crossAxisSpacing: 16,
+        mainAxisSpacing: 16,
+      ),
+      itemCount: filteredItems.length,
+      itemBuilder: (context, index) {
+        return _MenuItemCard(item: filteredItems[index]);
+      },
+    );
+  }
+
+  Widget _buildListView() {
+    final filteredItems = _getFilteredMenuItems();
+
+    if (filteredItems.isEmpty) {
+      return const Center(
+        child: Text('No menu items found'),
+      );
+    }
+
+    return ListView.builder(
+      padding: const EdgeInsets.all(16),
+      itemCount: filteredItems.length,
+      itemBuilder: (context, index) {
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: _MenuItemListCard(item: filteredItems[index]),
+        );
+      },
     );
   }
 
   List<Map<String, dynamic>> _getFilteredMenuItems() {
-    // Mock data - replace with actual data source
     final allItems = [
       {
         'id': '1',
-        'name': 'Pad Thai',
-        'description': 'Classic Thai stir-fried noodles with tamarind sauce, tofu, and vegetables',
-        'price': '₱15.50',
-        'category': 'Main Dishes',
+        'name': 'Chicken Inasal',
+        'sku': 'GT-001',
+        'description': 'Grilled chicken marinated in lemongrass and spices',
+        'price': 150,
+        'category': 'main',
+        'categoryLabel': 'Main Course',
         'isAvailable': true,
+        'stock': 45,
+        'stockLimit': 50,
+        'ordersToday': 12,
+        'orderLimit': 50,
+        'prepTime': '15-20 mins',
+        'spiceLevel': 'Medium',
+        'profitMargin': '+47%',
+        'sizes': 3,
+        'addons': 5,
+        'customizable': true,
       },
       {
         'id': '2',
-        'name': 'Tom Yum Soup',
-        'description': 'Spicy and sour soup with mushrooms, tomatoes, and aromatic herbs',
-        'price': '₱8.00',
-        'category': 'Soups',
+        'name': 'Adobo',
+        'sku': 'GT-002',
+        'description': 'Classic Filipino braised meat in soy sauce and vinegar',
+        'price': 150,
+        'category': 'main',
+        'categoryLabel': 'Main Course',
         'isAvailable': true,
       },
       {
         'id': '3',
-        'name': 'Spring Rolls',
-        'description': 'Fresh vegetables wrapped in rice paper, served with peanut sauce',
-        'price': '₱6.75',
-        'category': 'Appetizers',
-        'isAvailable': false,
+        'name': 'Sisig',
+        'sku': 'GT-003',
+        'description': 'Sizzling crispy pork with onions and peppers',
+        'price': 150,
+        'category': 'main',
+        'categoryLabel': 'Main Course',
+        'isAvailable': true,
       },
       {
         'id': '4',
-        'name': 'Green Curry',
-        'description': 'Creamy coconut curry with Thai basil and bamboo shoots',
-        'price': '₱16.50',
-        'category': 'Main Dishes',
+        'name': 'Lumpia Shanghai',
+        'sku': 'GT-004',
+        'description': 'Crispy spring rolls filled with seasoned pork',
+        'price': 100,
+        'category': 'appetizers',
+        'categoryLabel': 'Appetizers',
         'isAvailable': true,
       },
       {
         'id': '5',
-        'name': 'Mango Sticky Rice',
-        'description': 'Traditional Thai dessert with sweet coconut milk',
-        'price': '₱7.00',
-        'category': 'Desserts',
-        'isAvailable': true,
-      },
-      {
-        'id': '6',
-        'name': 'Thai Iced Tea',
-        'description': 'Sweet and creamy traditional Thai tea',
-        'price': '₱5.00',
-        'category': 'Beverages',
-        'isAvailable': true,
+        'name': 'Fresh Spring Rolls',
+        'sku': 'GT-005',
+        'description': 'Fresh vegetables wrapped in rice paper',
+        'price': 90,
+        'category': 'appetizers',
+        'categoryLabel': 'Appetizers',
+        'isAvailable': false,
       },
     ];
 
-    if (_selectedCategory == 'All') {
-      return allItems;
+    var filtered = allItems;
+
+    if (_selectedCategory != 'all') {
+      filtered = filtered.where((item) => item['category'] == _selectedCategory).toList();
     }
-    
-    return allItems.where((item) => item['category'] == _selectedCategory).toList();
+
+    if (_searchController.text.isNotEmpty) {
+      final query = _searchController.text.toLowerCase();
+      filtered = filtered.where((item) {
+        return item['name'].toString().toLowerCase().contains(query) ||
+            item['description'].toString().toLowerCase().contains(query);
+      }).toList();
+    }
+
+    return filtered;
   }
 
   void _addNewMenuItem() {
-    // TODO: Navigate to add menu item page
   }
 
   void _editMenuItem(Map<String, dynamic> item) {
-    // TODO: Navigate to edit menu item page
-  }
-
-  void _duplicateMenuItem(Map<String, dynamic> item) {
-    // TODO: Implement item duplication
   }
 
   void _deleteMenuItem(Map<String, dynamic> item) {
-    // TODO: Implement item deletion with confirmation
+  }
+}
+
+class _CategoryChip extends StatelessWidget {
+  final String label;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _CategoryChip({
+    required this.label,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+        decoration: BoxDecoration(
+          color: isSelected ? AppColors.turfGreen : Colors.transparent,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Text(
+          label,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: isSelected ? Colors.white : AppColors.evergreen,
+                fontWeight: isSelected ? AppTypography.semiBold : AppTypography.regular,
+              ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ViewToggleButton extends StatelessWidget {
+  final IconData icon;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _ViewToggleButton({
+    required this.icon,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 48,
+        height: 48,
+        decoration: BoxDecoration(
+          color: isSelected ? Colors.white.withOpacity(0.2) : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Icon(
+          icon,
+          color: Colors.white,
+          size: 24,
+        ),
+      ),
+    );
+  }
+}
+
+class _MenuItemCard extends StatefulWidget {
+  final Map<String, dynamic> item;
+
+  const _MenuItemCard({required this.item});
+
+  @override
+  State<_MenuItemCard> createState() => _MenuItemCardState();
+}
+
+class _MenuItemCardState extends State<_MenuItemCard> {
+  late bool isAvailable;
+
+  @override
+  void initState() {
+    super.initState();
+    isAvailable = widget.item['isAvailable'] ?? true;
   }
 
-  void _toggleItemAvailability(Map<String, dynamic> item, bool isAvailable) {
-    // TODO: Update item availability in database
-    setState(() {
-      item['isAvailable'] = isAvailable;
-    });
-    
-    // Availability updated silently
+  @override
+  Widget build(BuildContext context) {
+    final item = widget.item;
+    final hasStock = item['stock'] != null;
+    final stockGood = hasStock && (item['stock'] as int) > 20;
+    final stockLow = hasStock && (item['stock'] as int) <= 20 && (item['stock'] as int) > 0;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.06),
+            blurRadius: 12,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AspectRatio(
+            aspectRatio: 1.5,
+            child: Stack(
+              children: [
+                Container(
+                  decoration: BoxDecoration(
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        AppColors.porcelain,
+                        AppColors.porcelain.withOpacity(0.7),
+                      ],
+                    ),
+                  ),
+                  child: Center(
+                    child: Icon(
+                      Icons.restaurant,
+                      size: 64,
+                      color: AppColors.evergreen.withOpacity(0.3),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: 12,
+                  right: 12,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: isAvailable ? AppColors.merchantSuccess : AppColors.statusOffline,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      isAvailable ? 'AVAILABLE' : 'UNAVAILABLE',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: Colors.white,
+                            fontWeight: AppTypography.bold,
+                            fontSize: 10,
+                            letterSpacing: 0.5,
+                          ),
+                    ),
+                  ),
+                ),
+                if (hasStock)
+                  Positioned(
+                    bottom: 12,
+                    left: 12,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: stockGood
+                            ? AppColors.merchantSuccess
+                            : stockLow
+                                ? AppColors.amberFlame
+                                : AppColors.merchantDanger,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        '${item['stock']} left',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: Colors.white,
+                              fontWeight: AppTypography.bold,
+                              fontSize: 11,
+                            ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          item['name'],
+                          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                color: AppColors.evergreen,
+                                fontWeight: AppTypography.bold,
+                              ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      if (item['sku'] != null)
+                        Text(
+                          item['sku'],
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: AppColors.evergreen.withOpacity(0.5),
+                                fontSize: 10,
+                              ),
+                        ),
+                    ],
+                  ),
+                  Text(
+                    item['categoryLabel'] ?? '',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: AppColors.evergreen.withOpacity(0.6),
+                          fontSize: 11,
+                        ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    item['description'],
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: AppColors.evergreen.withOpacity(0.7),
+                          fontSize: 11,
+                        ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const Spacer(),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '₱${item['price']}',
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                color: AppColors.turfGreen,
+                                fontWeight: AppTypography.bold,
+                              ),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () {},
+                        icon: const Icon(Icons.edit, size: 18),
+                        color: AppColors.evergreen.withOpacity(0.6),
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
+                      ),
+                      const SizedBox(width: 8),
+                      IconButton(
+                        onPressed: () {},
+                        icon: const Icon(Icons.delete, size: 18),
+                        color: AppColors.evergreen.withOpacity(0.6),
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
+                      ),
+                      const SizedBox(width: 8),
+                      Transform.scale(
+                        scale: 0.75,
+                        child: Switch(
+                          value: isAvailable,
+                          onChanged: (value) {
+                            setState(() {
+                              isAvailable = value;
+                            });
+                          },
+                          activeColor: AppColors.turfGreen,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MenuItemListCard extends StatefulWidget {
+  final Map<String, dynamic> item;
+
+  const _MenuItemListCard({required this.item});
+
+  @override
+  State<_MenuItemListCard> createState() => _MenuItemListCardState();
+}
+
+class _MenuItemListCardState extends State<_MenuItemListCard> {
+  late bool isAvailable;
+
+  @override
+  void initState() {
+    super.initState();
+    isAvailable = widget.item['isAvailable'] ?? true;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final item = widget.item;
+    final hasStock = item['stock'] != null;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.06),
+            blurRadius: 12,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 140,
+            height: 140,
+            decoration: BoxDecoration(
+              borderRadius: const BorderRadius.horizontal(left: Radius.circular(16)),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  AppColors.porcelain,
+                  AppColors.porcelain.withOpacity(0.7),
+                ],
+              ),
+            ),
+            child: Stack(
+              children: [
+                Center(
+                  child: Icon(
+                    Icons.restaurant,
+                    size: 48,
+                    color: AppColors.evergreen.withOpacity(0.3),
+                  ),
+                ),
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: isAvailable ? AppColors.merchantSuccess : AppColors.statusOffline,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      isAvailable ? 'AVAILABLE' : 'UNAVAILABLE',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: Colors.white,
+                            fontWeight: AppTypography.bold,
+                            fontSize: 9,
+                            letterSpacing: 0.5,
+                          ),
+                    ),
+                  ),
+                ),
+                if (hasStock)
+                  Positioned(
+                    bottom: 8,
+                    left: 8,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: AppColors.merchantSuccess,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        '${item['stock']} left',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: Colors.white,
+                              fontWeight: AppTypography.bold,
+                              fontSize: 10,
+                            ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          item['name'],
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                color: AppColors.evergreen,
+                                fontWeight: AppTypography.bold,
+                              ),
+                        ),
+                      ),
+                      if (item['sku'] != null)
+                        Text(
+                          item['sku'],
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: AppColors.evergreen.withOpacity(0.5),
+                              ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    item['categoryLabel'] ?? '',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: AppColors.evergreen.withOpacity(0.6),
+                        ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    item['description'],
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: AppColors.evergreen.withOpacity(0.7),
+                        ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (item['prepTime'] != null || item['spiceLevel'] != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: [
+                          if (item['prepTime'] != null)
+                            _MetaChip(
+                              icon: Icons.schedule,
+                              label: item['prepTime'],
+                            ),
+                          if (item['spiceLevel'] != null) _SpiceBadge(level: item['spiceLevel']),
+                          if (item['orderLimit'] != null)
+                            _MetaChip(
+                              label: '${item['ordersToday']}/${item['orderLimit']} orders today',
+                              color: AppColors.evergreen.withOpacity(0.1),
+                            ),
+                        ],
+                      ),
+                    ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Row(
+                          children: [
+                            Text(
+                              '₱${item['price']}',
+                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                    color: AppColors.turfGreen,
+                                    fontWeight: AppTypography.bold,
+                                  ),
+                            ),
+                            if (item['profitMargin'] != null) ...[
+                              const SizedBox(width: 6),
+                              Text(
+                                item['profitMargin'],
+                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                      color: AppColors.merchantSuccess,
+                                      fontWeight: AppTypography.semiBold,
+                                    ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () {},
+                        icon: const Icon(Icons.edit, size: 20),
+                        color: AppColors.evergreen.withOpacity(0.6),
+                      ),
+                      IconButton(
+                        onPressed: () {},
+                        icon: const Icon(Icons.delete, size: 20),
+                        color: AppColors.evergreen.withOpacity(0.6),
+                      ),
+                      Transform.scale(
+                        scale: 0.8,
+                        child: Switch(
+                          value: isAvailable,
+                          onChanged: (value) {
+                            setState(() {
+                              isAvailable = value;
+                            });
+                          },
+                          activeColor: AppColors.turfGreen,
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (item['sizes'] != null || item['addons'] != null || item['customizable'] == true)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          if (item['sizes'] != null) _ExtraTag(label: '${item['sizes']} sizes available'),
+                          if (item['addons'] != null) _ExtraTag(label: '${item['addons']} add-ons'),
+                          if (item['customizable'] == true) _ExtraTag(label: 'Customizable'),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MetaChip extends StatelessWidget {
+  final IconData? icon;
+  final String label;
+  final Color? color;
+
+  const _MetaChip({
+    this.icon,
+    required this.label,
+    this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: color ?? AppColors.porcelain,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(
+              icon,
+              size: 12,
+              color: AppColors.evergreen.withOpacity(0.7),
+            ),
+            const SizedBox(width: 4),
+          ],
+          Text(
+            label,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: AppColors.evergreen.withOpacity(0.7),
+                  fontSize: 11,
+                ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SpiceBadge extends StatelessWidget {
+  final String level;
+
+  const _SpiceBadge({required this.level});
+
+  Color _getColor() {
+    switch (level.toLowerCase()) {
+      case 'mild':
+        return AppColors.lightGold;
+      case 'medium':
+        return AppColors.amberFlame;
+      case 'hot':
+        return AppColors.merchantDanger;
+      default:
+        return AppColors.evergreen;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: _getColor().withOpacity(0.15),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        level,
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: _getColor(),
+              fontWeight: AppTypography.semiBold,
+              fontSize: 11,
+            ),
+      ),
+    );
+  }
+}
+
+class _ExtraTag extends StatelessWidget {
+  final String label;
+
+  const _ExtraTag({required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: AppColors.turfGreen.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(
+          color: AppColors.turfGreen.withOpacity(0.3),
+          width: 1,
+        ),
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: AppColors.turfGreen,
+              fontSize: 10,
+              fontWeight: AppTypography.medium,
+            ),
+      ),
+    );
   }
 }

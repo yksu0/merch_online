@@ -1,0 +1,25 @@
+{
+  "mcpServers": {
+    "supabase": {
+      "command": "npx",
+      "args": [
+        "@supabase/mcp-server-supabase@0.6.1",
+        "--project-ref",
+        "txwmqwphrhnainfzfoue",
+        "--features",
+        "database,storage,auth"
+      ],
+      "env": {
+        "SUPABASE_ACCESS_TOKEN": "${env:SUPABASE_ACCESS_TOKEN}"
+      }
+    },
+    "filesystem": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem",
+        "c:\\Users\\yugio\\Desktop\\flutter_Time\\gotawee_merchant"
+      ]
+    }
+  }
+}

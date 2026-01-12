@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/constants/app_constants.dart';
-
-enum UserRole { owner, staff }
+import '../models/user_model.dart';
 
 class SidebarNavigation extends StatefulWidget {
   final UserRole userRole;
@@ -26,7 +25,7 @@ class SidebarNavigation extends StatefulWidget {
 class _SidebarNavigationState extends State<SidebarNavigation> {
   List<NavigationItem> get _navigationItems {
     if (widget.userRole == UserRole.owner) {
-      // Owner Navigation: Dashboard, Orders, Menu, Analytics, Staff Management, Tracking, Profile
+      // Owner Navigation: Dashboard, Menu, Analytics, Staff Management, Profile & Settings
       return [
         NavigationItem(
           icon: Icons.dashboard,
@@ -34,42 +33,32 @@ class _SidebarNavigationState extends State<SidebarNavigation> {
           index: 0,
         ),
         NavigationItem(
-          icon: Icons.receipt_long,
-          label: 'Orders',
-          index: 1,
-        ),
-        NavigationItem(
           icon: Icons.restaurant_menu,
           label: 'Menu Management',
-          index: 2,
+          index: 1,
         ),
         NavigationItem(
           icon: Icons.analytics,
           label: 'Analytics & Reports',
-          index: 3,
+          index: 2,
         ),
         NavigationItem(
           icon: Icons.people,
           label: 'Staff Management',
-          index: 4,
-        ),
-        NavigationItem(
-          icon: Icons.local_shipping,
-          label: 'Delivery Tracking',
-          index: 5,
+          index: 3,
         ),
         NavigationItem(
           icon: Icons.person,
           label: 'Profile & Settings',
-          index: 6,
+          index: 4,
         ),
       ];
     } else {
-      // Staff Navigation: Orders, Menu (limited), Tracking, Profile - No Dashboard, Analytics, Staff Management
+      // Staff Navigation: Dashboard, Menu Items, Orders, Profile & Settings
       return [
         NavigationItem(
-          icon: Icons.receipt_long,
-          label: 'Orders Management',
+          icon: Icons.dashboard,
+          label: 'Dashboard',
           index: 0,
         ),
         NavigationItem(
@@ -78,8 +67,8 @@ class _SidebarNavigationState extends State<SidebarNavigation> {
           index: 1,
         ),
         NavigationItem(
-          icon: Icons.local_shipping,
-          label: 'Delivery Tracking',
+          icon: Icons.receipt_long,
+          label: 'Orders',
           index: 2,
         ),
         NavigationItem(
@@ -93,170 +82,157 @@ class _SidebarNavigationState extends State<SidebarNavigation> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 280,
-      decoration: BoxDecoration(
-        color: AppColors.evergreen,
-      ),
-      child: Column(
-        children: [
-          // Header with logo
-          Container(
-            height: 100,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: AppColors.turfGreen,
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                // Logo
-                Container(
-                  width: 50,
-                  height: 50,
-                  decoration: BoxDecoration(
-                    color: AppColors.porcelain,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Image.asset(
-                    'assets/images/Logo.png',
-                    fit: BoxFit.contain,
+    return SafeArea(
+      child: Container(
+        width: 280,
+        decoration: BoxDecoration(
+          color: AppColors.evergreen,
+        ),
+        child: Column(
+          children: [
+            // Header with logo
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+              decoration: BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(
+                    color: AppColors.porcelain.withOpacity(0.1),
+                    width: 1,
                   ),
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  'Go Tawee Merchant',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    color: AppColors.porcelain,
-                    fontWeight: AppTypography.bold,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          
-          // User role indicator
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(12),
-            color: widget.userRole == UserRole.owner 
-                ? AppColors.merchantSuccess.withOpacity(0.2)
-                : AppColors.merchantInfo.withOpacity(0.2),
-            child: Text(
-              widget.userRole == UserRole.owner ? 'Owner Access' : 'Staff Access',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: AppColors.porcelain,
-                fontWeight: AppTypography.semiBold,
               ),
-              textAlign: TextAlign.center,
-            ),
-          ),
-          
-          // Navigation items
-          Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              itemCount: _navigationItems.length,
-              itemBuilder: (context, index) {
-                final item = _navigationItems[index];
-                final isSelected = widget.selectedIndex == item.index;
-                
-                return Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: isSelected ? AppColors.porcelain.withOpacity(0.15) : null,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: ListTile(
-                    leading: Icon(
-                      item.icon,
-                      color: isSelected ? AppColors.porcelain : AppColors.porcelain.withOpacity(0.7),
-                      size: 24,
+              child: Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: AppColors.porcelain,
+                      borderRadius: BorderRadius.circular(8),
                     ),
-                    title: Text(
-                      item.label,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: isSelected ? AppColors.porcelain : AppColors.porcelain.withOpacity(0.8),
-                        fontWeight: isSelected ? AppTypography.semiBold : AppTypography.regular,
-                      ),
+                    child: Image.asset(
+                      'assets/images/Logo.png',
+                      fit: BoxFit.contain,
                     ),
-                    onTap: () {
-                      widget.onItemTapped(item.index);
-                      Navigator.pop(context); // Close drawer
-                    },
-                    dense: true,
-                    visualDensity: VisualDensity.compact,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   ),
-                );
-              },
+                  const SizedBox(width: 12),
+                  Text(
+                    'Go Tawee',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      color: AppColors.lightGold,
+                      fontWeight: AppTypography.bold,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          
-          // Divider
-          Container(
-            height: 1,
-            margin: const EdgeInsets.symmetric(horizontal: 20),
-            color: AppColors.porcelain.withOpacity(0.2),
-          ),
-          
-          // Sign out button
-          Container(
-            padding: const EdgeInsets.all(16),
-            child: ListTile(
-              leading: Icon(
-                Icons.logout,
-                color: AppColors.merchantError.withOpacity(0.8),
-                size: 24,
-              ),
-              title: Text(
-                'Sign Out',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: AppColors.merchantError.withOpacity(0.8),
-                  fontWeight: AppTypography.medium,
-                ),
-              ),
-              onTap: () {
-                Navigator.pop(context); // Close drawer first
-                // Show sign out dialog
-                showDialog(
-                  context: context,
-                  builder: (context) => AlertDialog(
-                    title: const Text('Sign Out'),
-                    content: const Text('Are you sure you want to sign out?'),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(context),
-                        child: const Text('Cancel'),
-                      ),
-                      TextButton(
-                        onPressed: () {
-                          Navigator.pop(context); // Close dialog
-                          Navigator.pushNamedAndRemoveUntil(
-                            context,
-                            '/',
-                            (route) => false,
-                          );
-                        },
-                        child: Text(
-                          'Sign Out',
-                          style: TextStyle(color: AppColors.merchantError),
+            
+            // Navigation items
+            Expanded(
+              child: ListView.builder(
+                padding: const EdgeInsets.only(top: 8),
+                itemCount: _navigationItems.length,
+                itemBuilder: (context, index) {
+                  final item = _navigationItems[index];
+                  final isSelected = widget.selectedIndex == item.index;
+                  
+                  return Container(
+                    decoration: BoxDecoration(
+                      color: isSelected ? AppColors.evergreen.withOpacity(0.5) : null,
+                      border: Border(
+                        left: BorderSide(
+                          color: isSelected ? AppColors.amberFlame : Colors.transparent,
+                          width: 4,
                         ),
                       ),
-                    ],
-                  ),
-                );
-              },
-              dense: true,
-              visualDensity: VisualDensity.compact,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    ),
+                    child: ListTile(
+                      leading: Icon(
+                        item.icon,
+                        color: AppColors.porcelain,
+                        size: 22,
+                      ),
+                      title: Text(
+                        item.label,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: AppColors.porcelain,
+                          fontWeight: isSelected ? AppTypography.semiBold : AppTypography.regular,
+                        ),
+                      ),
+                      onTap: () {
+                        widget.onItemTapped(item.index);
+                        Navigator.pop(context); // Close drawer
+                      },
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                    ),
+                  );
+                },
+              ),
             ),
-          ),
-        ],
+            
+            // Sign out button
+            Container(
+              decoration: BoxDecoration(
+                border: Border(
+                  top: BorderSide(
+                    color: AppColors.porcelain.withOpacity(0.1),
+                    width: 1,
+                  ),
+                ),
+              ),
+              child: ListTile(
+                leading: Icon(
+                  Icons.logout,
+                  color: AppColors.porcelain,
+                  size: 22,
+                ),
+                title: Text(
+                  'Sign Out',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: AppColors.porcelain,
+                    fontWeight: AppTypography.regular,
+                  ),
+                ),
+                onTap: () {
+                  Navigator.pop(context); // Close drawer first
+                  // Show sign out dialog
+                  showDialog(
+                    context: context,
+                    builder: (context) => AlertDialog(
+                      title: const Text('Sign Out'),
+                      content: const Text('Are you sure you want to sign out?'),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(context),
+                          child: const Text('Cancel'),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            Navigator.pop(context); // Close dialog
+                            Navigator.pushNamedAndRemoveUntil(
+                              context,
+                              '/',
+                              (route) => false,
+                            );
+                          },
+                          child: Text(
+                            'Sign Out',
+                            style: TextStyle(color: AppColors.merchantError),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+                contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
-  }
+}
 
 class NavigationItem {
   final IconData icon;

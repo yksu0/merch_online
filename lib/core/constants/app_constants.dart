@@ -54,7 +54,7 @@ class AppColors {
 
 /// Typography Constants
 class AppTypography {
-  static const String primaryFontFamily = 'Inter';
+  static const String primaryFontFamily = 'Poppins';
   static const String monoFontFamily = 'SF Mono';
 
   // Font Weights

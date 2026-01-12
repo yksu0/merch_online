@@ -46,3 +46,17 @@ app.*.map.json
 
 # Example folder
 Example/
+
+# Environment variables (SECURITY: Never commit these!)
+.env
+.env.local
+.env.*.local
+.env.mcp
+*.env
+
+# Supabase
+.supabase/
+
+# Sensitive configuration files
+**/secrets.json
+**/api_keys.json

@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../shared/widgets/common_widgets.dart';
 import '../../../../core/utils/app_utils.dart';
 import '../../../../shared/widgets/main_app_wrapper.dart';
-import '../../../../shared/widgets/sidebar_navigation.dart';
+import '../../../../shared/models/user_model.dart';
+import '../../../../shared/models/activity_log_model.dart';
+import '../../../../core/providers/supabase_providers.dart';
+import 'owner_registration_page.dart';
 
 /// Login page for both Owner and Staff authentication
 class LoginPage extends ConsumerStatefulWidget {
@@ -37,21 +41,94 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     });
 
     try {
-      // TODO: Implement actual authentication logic
-      await Future.delayed(const Duration(seconds: 2)); // Simulate API call
-      
+      final supabaseService = ref.read(supabaseServiceProvider);
+      final email = _emailController.text.trim();
+      final password = _passwordController.text;
+
+      // Attempt login
+      final response = await supabaseService.signIn(
+        email: email,
+        password: password,
+      );
+
+      if (response.user == null) {
+        throw Exception('Login failed: No user returned');
+      }
+
+      // Get merchant user profile
+      final merchantUser = await supabaseService.getMerchantUserByAuthId(
+        response.user!.id,
+      );
+
+      if (merchantUser == null) {
+        // User authenticated but no merchant profile
+        await supabaseService.signOut();
+        throw Exception(
+          'Account not found. Please contact admin or register.',
+        );
+      }
+
+      // Check if user is active
+      if (!merchantUser.isActive) {
+        await supabaseService.signOut();
+        throw Exception(
+          'Your account has been deactivated. Please contact support.',
+        );
+      }
+
+      // Log successful login
+      await supabaseService.logActivity(
+        userId: merchantUser.id,
+        restaurantId: merchantUser.restaurantId,
+        activityType: ActivityType.login,
+        description: 'User logged in',
+        metadata: {'email': email, 'role': merchantUser.role.toString()},
+      );
+
       if (mounted) {
         AppUtils.showSnackBar(
           context,
-          'Login successful! Welcome to Go Tawee Merchant',
+          'Welcome back, ${merchantUser.firstName}!',
         );
-        // TODO: Navigate to main app based on user role
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (context) => MainAppWrapper(
+              userRole: merchantUser.role,
+              initialPageIndex: 0,
+            ),
+          ),
+        );
+      }
+    } on AuthException catch (e) {
+      if (mounted) {
+        String errorMessage = 'Login failed';
+        
+        // Handle specific auth errors
+        if (e.message.contains('Invalid login credentials')) {
+          errorMessage = 'Invalid email or password';
+          // Log failed attempt
+          try {
+            await Supabase.instance.client.rpc(
+              'log_failed_login',
+              params: {
+                'user_email': _emailController.text.trim(),
+                'ip_addr': null,
+              },
+            );
+          } catch (_) {}
+        } else if (e.message.contains('Email not confirmed')) {
+          errorMessage = 'Please verify your email before logging in';
+        } else {
+          errorMessage = 'Login failed: ${e.message}';
+        }
+        
+        AppUtils.showSnackBar(context, errorMessage, isError: true);
       }
     } catch (error) {
       if (mounted) {
         AppUtils.showSnackBar(
           context,
-          'Login failed: ${error.toString()}',
+          error.toString().replaceAll('Exception: ', ''),
           isError: true,
         );
       }
@@ -72,36 +149,42 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         isLoading: _isLoading,
         message: 'Signing you in...',
         child: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppDimensions.containerPadding),
-            child: Column(
-              children: [
-                const SizedBox(height: AppDimensions.sectionSpacing * 2),
-                
-                // Logo and App Title
-                _buildHeader(),
-                
-                const SizedBox(height: AppDimensions.sectionSpacing * 2),
-                
-                // Login Form
-                _buildLoginForm(),
-                
-                const SizedBox(height: AppDimensions.sectionSpacing),
-                
-                // Additional Options
-                _buildAdditionalOptions(),
-                
-                const SizedBox(height: AppDimensions.sectionSpacing),
-                
-                // Staff Registration Link
-                _buildStaffRegistrationLink(),
-                
-                const SizedBox(height: AppDimensions.sectionSpacing),
-                
-                // Temporary Navigation Buttons (Dev Only)
-                _buildTemporaryNavigationButtons(),
-              ],
-            ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              return Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 480),
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      children: [
+                        SizedBox(height: constraints.maxHeight > 700 ? 48 : 24),
+
+                        _buildHeader(),
+
+                        const SizedBox(height: 40),
+
+                        _buildLoginForm(),
+
+                        const SizedBox(height: 24),
+
+                        _buildAdditionalOptions(),
+
+                        const SizedBox(height: 24),
+
+                        _buildStaffRegistrationLink(),
+
+                        const SizedBox(height: 24),
+
+                        _buildTemporaryNavigationButtons(),
+
+                        const SizedBox(height: 24),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
           ),
         ),
       ),
@@ -116,22 +199,33 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           width: 120,
           height: 120,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppDimensions.cardRadius),
+            borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: AppColors.shadowMedium,
-                blurRadius: 8,
+                color: Colors.black.withOpacity(0.10),
+                blurRadius: 12,
                 offset: const Offset(0, 4),
               ),
             ],
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(AppDimensions.cardRadius),
+            borderRadius: BorderRadius.circular(16),
             child: Image.asset(
               'assets/images/Logo.png',
               width: 120,
               height: 120,
               fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) {
+                return Container(
+                  color: Colors.white,
+                  alignment: Alignment.center,
+                  child: Icon(
+                    Icons.image_not_supported_outlined,
+                    color: AppColors.statusOffline.withOpacity(0.6),
+                    size: 32,
+                  ),
+                );
+              },
             ),
           ),
         ),
@@ -151,7 +245,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         Text(
           'Restaurant Management Portal',
           style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-            color: AppColors.evergreen,
+            color: AppColors.evergreen.withOpacity(0.7),
           ),
           textAlign: TextAlign.center,
         ),
@@ -160,8 +254,35 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   }
 
   Widget _buildLoginForm() {
-    return AppCard(
-      padding: const EdgeInsets.all(AppDimensions.cardPadding * 1.5),
+    final inputBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: BorderSide(
+        color: AppColors.evergreen.withOpacity(0.2),
+        width: 1,
+      ),
+    );
+
+    final focusedBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: const BorderSide(
+        color: AppColors.turfGreen,
+        width: 1,
+      ),
+    );
+
+    return Container(
+      padding: const EdgeInsets.all(32),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.08),
+            blurRadius: 12,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
       child: Form(
         key: _formKey,
         child: Column(
@@ -171,38 +292,68 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               'Sign In',
               style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                 color: AppColors.evergreen,
+                fontWeight: AppTypography.semiBold,
               ),
               textAlign: TextAlign.center,
             ),
-            
-            const SizedBox(height: AppDimensions.componentSpacing),
-            
-            // Email Field
+
+            const SizedBox(height: 24),
+
+            Text(
+              'Email Address',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: AppColors.evergreen,
+                fontWeight: AppTypography.medium,
+              ),
+            ),
+
+            const SizedBox(height: 8),
+
             TextFormField(
               controller: _emailController,
               keyboardType: TextInputType.emailAddress,
-              decoration: const InputDecoration(
-                labelText: 'Email Address',
+              enabled: !_isLoading,
+              decoration: InputDecoration(
                 hintText: 'Enter your email',
-                prefixIcon: Icon(Icons.email_outlined),
+                prefixIcon: Icon(
+                  Icons.email,
+                  color: AppColors.evergreen.withOpacity(0.5),
+                ),
+                filled: true,
+                fillColor: Colors.white,
+                contentPadding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
+                enabledBorder: inputBorder,
+                focusedBorder: focusedBorder,
               ),
               validator: ValidationUtils.validateEmail,
-              enabled: !_isLoading,
             ),
-            
-            const SizedBox(height: AppDimensions.componentSpacing),
-            
-            // Password Field
+
+            const SizedBox(height: 20),
+
+            Text(
+              'Password',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: AppColors.evergreen,
+                fontWeight: AppTypography.medium,
+              ),
+            ),
+
+            const SizedBox(height: 8),
+
             TextFormField(
               controller: _passwordController,
               obscureText: _obscurePassword,
+              enabled: !_isLoading,
               decoration: InputDecoration(
-                labelText: 'Password',
                 hintText: 'Enter your password',
-                prefixIcon: const Icon(Icons.lock_outline),
+                prefixIcon: Icon(
+                  Icons.lock,
+                  color: AppColors.evergreen.withOpacity(0.5),
+                ),
                 suffixIcon: IconButton(
                   icon: Icon(
                     _obscurePassword ? Icons.visibility : Icons.visibility_off,
+                    color: AppColors.evergreen.withOpacity(0.5),
                   ),
                   onPressed: () {
                     setState(() {
@@ -210,37 +361,65 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     });
                   },
                 ),
+                filled: true,
+                fillColor: Colors.white,
+                contentPadding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
+                enabledBorder: inputBorder,
+                focusedBorder: focusedBorder,
               ),
               validator: (value) => ValidationUtils.validateRequired(value, 'Password'),
-              enabled: !_isLoading,
             ),
-            
-            const SizedBox(height: AppDimensions.elementSpacing),
-            
-            // Forgot Password Link
+
+            const SizedBox(height: 8),
+
             Align(
               alignment: Alignment.centerRight,
               child: TextButton(
                 onPressed: _isLoading ? null : _handleForgotPassword,
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.turfGreen,
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                  minimumSize: const Size(0, 0),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
                 child: Text(
                   'Forgot Password?',
-                  style: TextStyle(
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: AppColors.turfGreen,
-                    fontSize: AppTypography.fontSizeBodySm,
+                    fontWeight: AppTypography.medium,
                   ),
                 ),
               ),
             ),
-            
-            const SizedBox(height: AppDimensions.componentSpacing),
-            
-            // Login Button
-            AppButton(
-              text: 'Sign In',
-              onPressed: _handleLogin,
-              isLoading: _isLoading,
-              width: double.infinity,
-              height: AppDimensions.buttonHeightLg,
+
+            const SizedBox(height: 20),
+
+            SizedBox(
+              height: 52,
+              child: ElevatedButton(
+                onPressed: _isLoading ? null : _handleLogin,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.turfGreen,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  textStyle: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 16,
+                  ),
+                ),
+                child: _isLoading
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                        ),
+                      )
+                    : const Text('Sign In'),
+              ),
             ),
           ],
         ),
@@ -254,44 +433,74 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         // Divider with text
         Row(
           children: [
-            const Expanded(child: Divider()),
+            Expanded(
+              child: Divider(
+                color: AppColors.evergreen.withOpacity(0.2),
+              ),
+            ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppDimensions.componentSpacing),
               child: Text(
                 'New Business?',
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: AppColors.statusOffline,
+                  color: AppColors.evergreen.withOpacity(0.6),
                 ),
               ),
             ),
-            const Expanded(child: Divider()),
+            Expanded(
+              child: Divider(
+                color: AppColors.evergreen.withOpacity(0.2),
+              ),
+            ),
           ],
         ),
         
         const SizedBox(height: AppDimensions.componentSpacing),
         
-        // Owner Registration Button
-        AppButton(
-          text: 'Register Your Restaurant',
-          onPressed: _isLoading ? null : _handleOwnerRegistration,
-          type: ButtonType.secondary,
+        SizedBox(
+          height: 52,
           width: double.infinity,
-          icon: Icons.business,
+          child: OutlinedButton.icon(
+            onPressed: _isLoading ? null : _handleOwnerRegistration,
+            icon: const Icon(Icons.business, size: 20),
+            label: const Text('Register Your Restaurant'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.turfGreen,
+              side: const BorderSide(color: AppColors.turfGreen, width: 1),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              textStyle: const TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 16,
+              ),
+            ),
+          ),
         ),
       ],
     );
   }
 
   Widget _buildStaffRegistrationLink() {
-    return AppCard(
-      backgroundColor: AppColors.surfaceSecondary,
-      padding: const EdgeInsets.all(AppDimensions.componentSpacing),
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.08),
+            blurRadius: 12,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
       child: Column(
         children: [
           const Icon(
-            Icons.people_outline,
-            size: AppDimensions.iconLg,
-            color: AppColors.merchantInfo,
+            Icons.people,
+            size: 48,
+            color: AppColors.amberFlame,
           ),
           
           const SizedBox(height: AppDimensions.elementSpacing),
@@ -300,6 +509,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             'Restaurant Staff Member?',
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
               color: AppColors.evergreen,
+              fontWeight: AppTypography.semiBold,
             ),
             textAlign: TextAlign.center,
           ),
@@ -309,18 +519,24 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           Text(
             'Ask your manager for an invite code to create your account',
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: AppColors.statusOffline,
+              color: AppColors.evergreen.withOpacity(0.6),
             ),
             textAlign: TextAlign.center,
           ),
           
           const SizedBox(height: AppDimensions.componentSpacing),
           
-          AppButton(
-            text: 'Join with Invite Code',
+          TextButton.icon(
             onPressed: _isLoading ? null : _handleStaffRegistration,
-            type: ButtonType.text,
-            icon: Icons.how_to_reg_outlined,
+            icon: const Icon(Icons.how_to_reg, size: 20),
+            label: const Text('Join with Invite Code'),
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.turfGreen,
+              textStyle: const TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 16,
+              ),
+            ),
           ),
         ],
       ),
@@ -328,24 +544,34 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   }
 
   Widget _buildTemporaryNavigationButtons() {
-    return AppCard(
-      backgroundColor: AppColors.surfaceSecondary,
-      padding: const EdgeInsets.all(AppDimensions.componentSpacing),
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.08),
+            blurRadius: 12,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
       child: Column(
         children: [
           Row(
             children: [
               const Icon(
                 Icons.developer_mode,
-                color: AppColors.statusActive,
+                color: AppColors.turfGreen,
                 size: AppDimensions.iconMd,
               ),
               const SizedBox(width: AppDimensions.elementSpacing),
               Text(
-                'Development Navigation',
+                'Demo Navigation',
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: AppColors.evergreen,
-                  fontWeight: AppTypography.semiBold,
+                  color: AppColors.turfGreen,
+                  fontWeight: AppTypography.bold,
                 ),
               ),
             ],
@@ -353,48 +579,47 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           
           const SizedBox(height: AppDimensions.componentSpacing),
           
-          // Role Selection for Demo
-          Container(
-            padding: const EdgeInsets.all(AppDimensions.containerPadding),
-            decoration: BoxDecoration(
-              color: AppColors.turfGreen.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(AppDimensions.cardRadius),
+          SizedBox(
+            height: 52,
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () => _navigateToMainApp(UserRole.owner),
+              icon: const Icon(Icons.admin_panel_settings, size: 20),
+              label: const Text('Enter as Owner'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.evergreen,
+                side: BorderSide(color: AppColors.evergreen.withOpacity(0.2), width: 1),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                textStyle: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 16,
+                ),
+              ),
             ),
-            child: Column(
-              children: [
-                Text(
-                  'Demo Navigation - Select Role',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: AppColors.evergreen,
-                    fontWeight: AppTypography.semiBold,
-                  ),
+          ),
+
+          const SizedBox(height: 12),
+
+          SizedBox(
+            height: 52,
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () => _navigateToMainApp(UserRole.staff),
+              icon: const Icon(Icons.work, size: 20),
+              label: const Text('Enter as Staff'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.evergreen,
+                side: BorderSide(color: AppColors.evergreen.withOpacity(0.2), width: 1),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                const SizedBox(height: AppDimensions.componentSpacing),
-                
-                // Owner Access
-                SizedBox(
-                  width: double.infinity,
-                  child: AppButton(
-                    text: 'Enter as Owner',
-                    onPressed: () => _navigateToMainApp(UserRole.owner),
-                    type: ButtonType.primary,
-                    icon: Icons.admin_panel_settings,
-                  ),
+                textStyle: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 16,
                 ),
-                
-                const SizedBox(height: AppDimensions.elementSpacing),
-                
-                // Staff Access
-                SizedBox(
-                  width: double.infinity,
-                  child: AppButton(
-                    text: 'Enter as Staff',
-                    onPressed: () => _navigateToMainApp(UserRole.staff),
-                    type: ButtonType.secondary,
-                    icon: Icons.work,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ],
@@ -411,10 +636,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   }
 
   void _handleOwnerRegistration() {
-    // TODO: Navigate to owner registration screen
-    AppUtils.showSnackBar(
+    Navigator.push(
       context,
-      'Owner registration feature coming soon',
+      MaterialPageRoute(
+        builder: (context) => const OwnerRegistrationPage(),
+      ),
     );
   }
 

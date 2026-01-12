@@ -4,8 +4,12 @@ import '../../features/dashboard/presentation/pages/dashboard_page.dart';
 import '../../features/orders/presentation/pages/orders_page.dart';
 import '../../features/menu/presentation/pages/menu_page.dart';
 import '../../features/analytics/presentation/pages/analytics_page.dart';
-import '../../features/tracking/presentation/pages/tracking_page.dart';
+import '../../features/staff/presentation/pages/staff_page.dart';
+import '../../features/staff_menu/presentation/pages/staff_menu_page.dart';
+import '../../features/staff_orders/presentation/pages/staff_orders_page.dart';
+import '../../features/staff_settings/presentation/pages/staff_settings_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
+import '../models/user_model.dart';
 import '../widgets/sidebar_navigation.dart';
 
 class MainAppWrapper extends StatefulWidget {
@@ -24,6 +28,8 @@ class MainAppWrapper extends StatefulWidget {
 
 class _MainAppWrapperState extends State<MainAppWrapper> {
   late int _selectedIndex;
+  final Map<int, Widget> _ownerPageCache = {};
+  final Map<int, Widget> _staffPageCache = {};
 
   @override
   void initState() {
@@ -31,35 +37,68 @@ class _MainAppWrapperState extends State<MainAppWrapper> {
     _selectedIndex = widget.initialPageIndex;
   }
 
-  List<Widget> get _ownerPages => [
-    const DashboardPage(),      // 0 - Dashboard
-    const OrdersPage(),         // 1 - Orders  
-    const MenuPage(),           // 2 - Menu
-    const AnalyticsPage(),      // 3 - Analytics
-    _buildStaffManagementPage(), // 4 - Staff Management
-    const TrackingPage(),       // 5 - Tracking
-    const ProfilePage(),        // 6 - Profile
-  ];
+  Widget _buildOwnerPage(int index) {
+    switch (index) {
+      case 0:
+        return const DashboardPage(userRole: UserRole.owner);
+      case 1:
+        return const MenuPage();
+      case 2:
+        return const AnalyticsPage();
+      case 3:
+        return const StaffPage();
+      case 4:
+        return const ProfilePage(userRole: UserRole.owner);
+      default:
+        return const DashboardPage(userRole: UserRole.owner);
+    }
+  }
 
-  List<Widget> get _staffPages => [
-    const OrdersPage(),         // 0 - Orders
-    const MenuPage(),           // 1 - Menu  
-    const TrackingPage(),       // 2 - Tracking
-    const ProfilePage(),        // 3 - Profile
-  ];
+  Widget _buildStaffPage(int index) {
+    switch (index) {
+      case 0:
+        return const DashboardPage(userRole: UserRole.staff);
+      case 1:
+        return const StaffMenuPage();
+      case 2:
+        return const StaffOrdersPage();
+      case 3:
+        return const StaffSettingsPage();
+      default:
+        return const DashboardPage(userRole: UserRole.staff);
+    }
+  }
 
   Widget get _currentPage {
-    final pages = widget.userRole == UserRole.owner ? _ownerPages : _staffPages;
-    if (_selectedIndex >= 0 && _selectedIndex < pages.length) {
-      return pages[_selectedIndex];
+    if (widget.userRole == UserRole.owner) {
+      return _ownerPageCache.putIfAbsent(
+        _selectedIndex,
+        () => _buildOwnerPage(_selectedIndex),
+      );
+    } else {
+      return _staffPageCache.putIfAbsent(
+        _selectedIndex,
+        () => _buildStaffPage(_selectedIndex),
+      );
     }
-    return pages[0]; // Default to first page
   }
 
   void _onItemTapped(int index) {
     setState(() {
       _selectedIndex = index;
     });
+  }
+
+  void _onAddActionPressed() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Add action tapped')),
+    );
+  }
+
+  void _onExportPressed() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Export started')),
+    );
   }
 
   Widget _buildStaffManagementPage() {
@@ -227,20 +266,18 @@ class _MainAppWrapperState extends State<MainAppWrapper> {
     if (widget.userRole == UserRole.owner) {
       switch (_selectedIndex) {
         case 0: return 'Dashboard';
-        case 1: return 'Orders Management';
-        case 2: return 'Menu Items';
-        case 3: return 'Analytics & Reports';
-        case 4: return 'Staff Management';
-        case 5: return 'Live Tracking';
-        case 6: return 'Profile';
+        case 1: return 'Menu Management';
+        case 2: return 'Analytics & Reports';
+        case 3: return 'Staff Management';
+        case 4: return 'Profile & Settings';
         default: return 'Go Tawee Merchant';
       }
     } else {
       switch (_selectedIndex) {
-        case 0: return 'Orders Management';
+        case 0: return 'Dashboard';
         case 1: return 'Menu Items';
-        case 2: return 'Live Tracking';
-        case 3: return 'Profile';
+        case 2: return 'Orders';
+        case 3: return 'Profile & Settings';
         default: return 'Go Tawee Merchant';
       }
     }
@@ -248,6 +285,9 @@ class _MainAppWrapperState extends State<MainAppWrapper> {
 
   @override
   Widget build(BuildContext context) {
+    final isMenuPage = _selectedIndex == 1;
+    final isAnalyticsPage = widget.userRole == UserRole.owner && _selectedIndex == 2;
+
     return Scaffold(
       backgroundColor: AppColors.porcelain,
       appBar: AppBar(
@@ -266,6 +306,43 @@ class _MainAppWrapperState extends State<MainAppWrapper> {
             onPressed: () => Scaffold.of(context).openDrawer(),
           ),
         ),
+        actions: [
+          if (isMenuPage)
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: InkWell(
+                onTap: _onAddActionPressed,
+                borderRadius: BorderRadius.circular(999),
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: AppColors.turfGreen,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: const Icon(Icons.add, color: Colors.white),
+                ),
+              ),
+            ),
+          if (isAnalyticsPage)
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: InkWell(
+                onTap: _onExportPressed,
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.evergreen.withOpacity(0.12)),
+                  ),
+                  child: const Icon(Icons.download, color: AppColors.turfGreen),
+                ),
+              ),
+            ),
+        ],
       ),
       body: SafeArea(child: _currentPage),
       drawer: SidebarNavigation(
