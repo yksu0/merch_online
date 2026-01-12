@@ -57,6 +57,9 @@ Example/
 # Supabase
 .supabase/
 
+# Database backups
+backups/
+
 # Sensitive configuration files
 **/secrets.json
 **/api_keys.json
