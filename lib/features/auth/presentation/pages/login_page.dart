@@ -9,6 +9,7 @@ import '../../../../shared/models/user_model.dart';
 import '../../../../shared/models/activity_log_model.dart';
 import '../../../../core/providers/supabase_providers.dart';
 import 'owner_registration_page.dart';
+import 'staff_registration_page.dart';
 
 /// Login page for both Owner and Staff authentication
 class LoginPage extends ConsumerStatefulWidget {
@@ -645,10 +646,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   }
 
   void _handleStaffRegistration() {
-    // TODO: Navigate to staff registration screen
-    AppUtils.showSnackBar(
+    Navigator.push(
       context,
-      'Staff registration feature coming soon',
+      MaterialPageRoute(
+        builder: (context) => const StaffRegistrationPage(),
+      ),
     );
   }
 
